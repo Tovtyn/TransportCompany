@@ -28,7 +28,7 @@
                         break;
 
                     case "3":
-                        System.Console.WriteLine("Поки не зроблено.");
+                        RunSummaryTableMenuAction();
                         Pause();
                         break;
 
@@ -109,6 +109,78 @@
                 System.Console.WriteLine($"{weight,10:F2} | {cost,16:F2}");
                 count++;
             }
+        }
+
+        static void RunSummaryTableMenuAction()
+        {
+            int rows = ReadInt("Введіть кількість рядків: ", 1, 50);
+            int cols = ReadInt("Введіть кількість стовпців: ", 1, 50);
+
+            double[,] data = BuildSampleMatrix(rows, cols);
+            PrintSummaryTable(data, rows, cols);
+        }
+
+        static double[,] BuildSampleMatrix(int rows, int cols)
+        {
+            double[,] data = new double[rows, cols];
+
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    data[r, c] = System.Math.Round((r + 1) * 1.5 + (c + 1) * 0.5, 1);
+                }
+            }
+
+            return data;
+        }
+
+        static void PrintSummaryTable(double[,] data, int rows, int cols)
+        {
+            const int colWidth = 10;
+            const int rowHeaderWidth = 10;
+            const int totalColWidth = 12;
+
+            System.Console.WriteLine();
+            System.Console.Write($"{"Рядок",rowHeaderWidth}");
+            for (int c = 0; c < cols; c++)
+            {
+                System.Console.Write($" | {$"Стовп {c + 1}",colWidth}");
+            }
+            System.Console.WriteLine($" | {"Разом",totalColWidth}");
+
+            int lineLength = rowHeaderWidth + cols * (colWidth + 3) + (totalColWidth + 3);
+            System.Console.WriteLine(new string('-', lineLength));
+
+            double[] colTotals = new double[cols];
+            double grandTotal = 0;
+
+            for (int r = 0; r < rows; r++)
+            {
+                double rowSum = 0;
+                System.Console.Write($"{$"Рядок {r + 1}",rowHeaderWidth}");
+
+                for (int c = 0; c < cols; c++)
+                {
+                    double val = data[r, c];
+                    rowSum += val;
+                    colTotals[c] += val;
+                    System.Console.Write($" | {val,colWidth:F1}");
+                }
+
+                grandTotal += rowSum;
+                System.Console.WriteLine($" | {rowSum,totalColWidth:F1}");
+            }
+
+            System.Console.WriteLine(new string('-', lineLength));
+            System.Console.Write($"{"Разом",rowHeaderWidth}");
+
+            for (int c = 0; c < cols; c++)
+            {
+                System.Console.Write($" | {colTotals[c],colWidth:F1}");
+            }
+
+            System.Console.WriteLine($" | {grandTotal,totalColWidth:F1}");
         }
 
         static int ReadInt(string prompt, int min, int max)
