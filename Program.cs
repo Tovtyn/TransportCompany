@@ -30,7 +30,7 @@
                         break;
 
                     case "2":
-                        System.Console.WriteLine("Поки не зроблено.");
+                        TabulateTransportCost();
                         PauseAndClear();
                         break;
 
@@ -68,6 +68,24 @@
             System.Console.WriteLine("  8. double — вага вантажу");
             System.Console.WriteLine("  9. string — витрата пального");
             System.Console.WriteLine("Підсумкова величина: витрата пального на 100 км по кожному автомобілю.");
+        }
+
+        static void TabulateTransportCost()
+        {
+            double startWeight = 1.0;
+            double step = 0.5;
+            int rows = 10;
+
+            System.Console.WriteLine("Табулювання вартості рейсу залежно від ваги вантажу:");
+            System.Console.WriteLine($"{"Вага (т)",10} | {"Вартість (грн)",16}");
+            System.Console.WriteLine(new string('-', 29));
+
+            for (int i = 0; i < rows; i++)
+            {
+                double weight = startWeight + i * step;
+                double cost = 1200.0 + 350.0 * weight;
+                System.Console.WriteLine($"{weight,10:F1} | {cost,16:F2}");
+            }
         }
 
         static void PauseAndClear()
