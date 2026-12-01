@@ -35,7 +35,7 @@
                         break;
 
                     case "3":
-                        System.Console.WriteLine("Поки не зроблено.");
+                        ShowSummaryTable();
                         PauseAndClear();
                         break;
 
@@ -86,6 +86,77 @@
                 double cost = 1200.0 + 350.0 * weight;
                 System.Console.WriteLine($"{weight,10:F1} | {cost,16:F2}");
             }
+        }
+
+        static void ShowSummaryTable()
+        {
+            System.Console.Write("Введіть кількість рядків (наприклад, напрямків/авто): ");
+            if (!int.TryParse(System.Console.ReadLine(), out int rows) || rows <= 0)
+            {
+                System.Console.WriteLine("Помилка: кількість рядків має бути цілим числом більшим за 0.");
+                return;
+            }
+
+            System.Console.Write("Введіть кількість стовпців (наприклад, днів/місяців): ");
+            if (!int.TryParse(System.Console.ReadLine(), out int cols) || cols <= 0)
+            {
+                System.Console.WriteLine("Помилка: кількість стовпців має бути цілим числом більшим за 0.");
+                return;
+            }
+
+            double[,] data = new double[rows, cols];
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    data[r, c] = System.Math.Round((r + 1) * 1.5 + (c + 1) * 0.5, 1);
+                }
+            }
+
+            const int colWidth = 10;
+            const int rowHeaderWidth = 10;
+            const int totalColWidth = 12;
+
+            System.Console.WriteLine();
+            System.Console.Write($"{"Рядок",rowHeaderWidth}");
+            for (int c = 0; c < cols; c++)
+            {
+                System.Console.Write($" | {$"Стовп {c + 1}",colWidth}");
+            }
+            System.Console.WriteLine($" | {"Разом",totalColWidth}");
+
+            int lineLength = rowHeaderWidth + cols * (colWidth + 3) + (totalColWidth + 3);
+            System.Console.WriteLine(new string('-', lineLength));
+
+            double[] colTotals = new double[cols];
+            double grandTotal = 0;
+
+            for (int r = 0; r < rows; r++)
+            {
+                double rowSum = 0;
+                System.Console.Write($"{$"Рядок {r + 1}",rowHeaderWidth}");
+
+                for (int c = 0; c < cols; c++)
+                {
+                    double val = data[r, c];
+                    rowSum += val;
+                    colTotals[c] += val;
+                    System.Console.Write($" | {val,colWidth:F1}");
+                }
+
+                grandTotal += rowSum;
+                System.Console.WriteLine($" | {rowSum,totalColWidth:F1}");
+            }
+
+            System.Console.WriteLine(new string('-', lineLength));
+            System.Console.Write($"{"Разом",rowHeaderWidth}");
+
+            for (int c = 0; c < cols; c++)
+            {
+                System.Console.Write($" | {colTotals[c],colWidth:F1}");
+            }
+
+            System.Console.WriteLine($" | {grandTotal,totalColWidth:F1}");
         }
 
         static void PauseAndClear()
