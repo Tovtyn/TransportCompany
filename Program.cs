@@ -341,6 +341,40 @@
             System.Console.WriteLine($"Додано тестових записів: {added}. Усього в сховищі: {count}.");
         }
 
+        static double CalculateAverageFuelPer100Km(string[] fuelConsumptions, int count)
+        {
+            if (count <= 0)
+            {
+                return 0.0;
+            }
+
+            double totalFuel = 0.0;
+            int validCount = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                string normalized = fuelConsumptions[i] is null ? string.Empty : fuelConsumptions[i].Trim().Replace(',', '.');
+                if (double.TryParse(
+                    normalized,
+                    System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out double value) &&
+                    !double.IsNaN(value) &&
+                    !double.IsInfinity(value))
+                {
+                    totalFuel += value;
+                    validCount++;
+                }
+            }
+
+            if (validCount == 0)
+            {
+                return 0.0;
+            }
+
+            return totalFuel / validCount;
+        }
+
         static void PrintTripsTable(
             int[] tripIds,
             string[] drivers,
@@ -369,7 +403,8 @@
             }
 
             System.Console.WriteLine(new string('-', 99));
-            System.Console.WriteLine($"Усього записів: {count}");
+            double avgFuel = CalculateAverageFuelPer100Km(fuelConsumptions, count);
+            System.Console.WriteLine($"Усього записів: {count}. Середня витрата пального на 100 км по автопарку: {avgFuel:F2} л/100 км");
         }
 
         static string ReadNonEmptyString(string prompt, int minLength)
