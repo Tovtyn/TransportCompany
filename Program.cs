@@ -85,13 +85,30 @@
                         Pause();
                         break;
 
+                    case "6":
+                        SeedSampleTrips(
+                            tripIds,
+                            drivers,
+                            vehicles,
+                            origins,
+                            destinationIds,
+                            tripDates,
+                            distances,
+                            cargoWeights,
+                            fuelConsumptions,
+                            ref count,
+                            ref nextId,
+                            capacity);
+                        Pause();
+                        break;
+
                     case "0":
                         running = false;
                         System.Console.WriteLine("Роботу завершено.");
                         break;
 
                     default:
-                        System.Console.WriteLine("Помилка: оберіть пункт меню зі списку (0–5).");
+                        System.Console.WriteLine("Помилка: оберіть пункт меню зі списку (0–6).");
                         Pause();
                         break;
                 }
@@ -107,6 +124,7 @@
             System.Console.WriteLine("3 — Таблиця перевезень із підсумками по краях");
             System.Console.WriteLine("4 — Додати рейс");
             System.Console.WriteLine("5 — Показати всі рейси");
+            System.Console.WriteLine("6 — Заповнити тестовими рейсами");
             System.Console.WriteLine("0 — Вихід");
             System.Console.Write("Ваш вибір: ");
         }
@@ -262,6 +280,65 @@
             count++;
 
             System.Console.WriteLine($"Рейс додано. Присвоєний номер: {tripIds[count - 1]}.");
+        }
+
+        static void SeedSampleTrips(
+            int[] tripIds,
+            string[] drivers,
+            string[] vehicles,
+            string[] origins,
+            int[] destinationIds,
+            System.DateTime[] tripDates,
+            double[] distances,
+            double[] cargoWeights,
+            string[] fuelConsumptions,
+            ref int count,
+            ref int nextId,
+            int capacity)
+        {
+            string[] sampleDrivers = { "Коваленко О.І.", "Мельник В.П.", "Шевченко М.А.", "Бондар Т.С.", "Ткаченко І.В.", "Кравчук Р.О." };
+            string[] sampleVehicles = { "MAN TGX", "Volvo FH16", "DAF XF", "MAN TGX", "Scania R500", "Volvo FH16" };
+            string[] sampleOrigins = { "Київ", "Львів", "Одеса", "Дніпро", "Харків", "Ужгород" };
+            int[] sampleDestinations = { 101, 102, 103, 104, 105, 106 };
+            System.DateTime[] sampleDates =
+            {
+                new System.DateTime(2026, 11, 10),
+                new System.DateTime(2026, 11, 12),
+                new System.DateTime(2026, 11, 15),
+                new System.DateTime(2026, 11, 18),
+                new System.DateTime(2026, 11, 20),
+                new System.DateTime(2026, 11, 22)
+            };
+            double[] sampleDistances = { 460.0, 540.0, 475.0, 390.0, 485.0, 810.0 };
+            double[] sampleWeights = { 18.5, 22.0, 14.2, 19.8, 16.4, 21.5 };
+            string[] sampleFuel = { "28.4", "31.2", "26.5", "29.0", "27.8", "32.1" };
+
+            int added = 0;
+
+            for (int i = 0; i < sampleDrivers.Length; i++)
+            {
+                if (count >= capacity)
+                {
+                    System.Console.WriteLine("Досягнуто місткість сховища під час заповнення тестовими даними.");
+                    break;
+                }
+
+                tripIds[count] = nextId;
+                drivers[count] = sampleDrivers[i];
+                vehicles[count] = sampleVehicles[i];
+                origins[count] = sampleOrigins[i];
+                destinationIds[count] = sampleDestinations[i];
+                tripDates[count] = sampleDates[i];
+                distances[count] = sampleDistances[i];
+                cargoWeights[count] = sampleWeights[i];
+                fuelConsumptions[count] = sampleFuel[i];
+
+                nextId++;
+                count++;
+                added++;
+            }
+
+            System.Console.WriteLine($"Додано тестових записів: {added}. Усього в сховищі: {count}.");
         }
 
         static void PrintTripsTable(
