@@ -32,28 +32,21 @@
                 switch (input?.Trim())
                 {
                     case "1":
-                        ShowAbout();
+                        PrintTripsTable(
+                            tripIds,
+                            drivers,
+                            vehicles,
+                            origins,
+                            destinationIds,
+                            tripDates,
+                            distances,
+                            cargoWeights,
+                            fuelConsumptions,
+                            count);
                         Pause();
                         break;
 
                     case "2":
-                        double start = ReadDouble("Введіть початкову вагу вантажу (т): ", 0.1, 1000.0);
-                        double end = ReadDouble("Введіть кінцеву вагу вантажу (т): ", start, 1000.0);
-                        double step = ReadDouble("Введіть крок ваги (т): ", 0.05, 500.0);
-                        double distanceKm = ReadDouble("Введіть відстань рейсу (км): ", 1.0, 10000.0);
-                        TabulateTransportCost(start, end, step, distanceKm);
-                        Pause();
-                        break;
-
-                    case "3":
-                        int rows = ReadInt("Введіть кількість рядків: ", 1, 50);
-                        int cols = ReadInt("Введіть кількість стовпців: ", 1, 50);
-                        double[,] data = BuildSampleMatrix(rows, cols);
-                        PrintSummaryTable(data, rows, cols);
-                        Pause();
-                        break;
-
-                    case "4":
                         AddTripRecord(
                             tripIds,
                             drivers,
@@ -70,8 +63,8 @@
                         Pause();
                         break;
 
-                    case "5":
-                        PrintTripsTable(
+                    case "3":
+                        SearchTripsMenu(
                             tripIds,
                             drivers,
                             vehicles,
@@ -85,7 +78,22 @@
                         Pause();
                         break;
 
+                    case "4":
+                        System.Console.WriteLine("Поки не зроблено.");
+                        Pause();
+                        break;
+
+                    case "5":
+                        System.Console.WriteLine("Поки не зроблено.");
+                        Pause();
+                        break;
+
                     case "6":
+                        System.Console.WriteLine("Поки не зроблено.");
+                        Pause();
+                        break;
+
+                    case "7":
                         SeedSampleTrips(
                             tripIds,
                             drivers,
@@ -102,13 +110,18 @@
                         Pause();
                         break;
 
+                    case "8":
+                        ShowAbout();
+                        Pause();
+                        break;
+
                     case "0":
                         running = false;
                         System.Console.WriteLine("Роботу завершено.");
                         break;
 
                     default:
-                        System.Console.WriteLine("Помилка: оберіть пункт меню зі списку (0–6).");
+                        System.Console.WriteLine("Помилка: оберіть пункт меню зі списку (0–8).");
                         Pause();
                         break;
                 }
@@ -118,13 +131,15 @@
         static void ShowMenu()
         {
             System.Console.Clear();
-            System.Console.WriteLine("=== ТРАНСПОРТНА КОМПАНІЯ (Лабораторна 10) ===");
-            System.Console.WriteLine("1 — Довідка про тему та сутності");
-            System.Console.WriteLine("2 — Табулювання вартості перевезення за вагою");
-            System.Console.WriteLine("3 — Таблиця перевезень із підсумками по краях");
-            System.Console.WriteLine("4 — Додати рейс");
-            System.Console.WriteLine("5 — Показати всі рейси");
-            System.Console.WriteLine("6 — Заповнити тестовими рейсами");
+            System.Console.WriteLine("=== ТРАНСПОРТНА КОМПАНІЯ (Лабораторна 11) ===");
+            System.Console.WriteLine("1 — Показати всі рейси");
+            System.Console.WriteLine("2 — Додати рейс");
+            System.Console.WriteLine("3 — Знайти рейс за умовою");
+            System.Console.WriteLine("4 — Змінити рейс (поки не зроблено)");
+            System.Console.WriteLine("5 — Видалити рейс (поки не зроблено)");
+            System.Console.WriteLine("6 — Підсумки (поки не зроблено)");
+            System.Console.WriteLine("7 — Заповнити тестовими рейсами");
+            System.Console.WriteLine("8 — Довідка про тему та сутності");
             System.Console.WriteLine("0 — Вихід");
             System.Console.Write("Ваш вибір: ");
         }
@@ -147,94 +162,181 @@
             System.Console.WriteLine("Підсумкова величина: витрата пального на 100 км по кожному автомобілю.");
         }
 
-        static double CalculateTripCost(double weightTons, double distanceKm)
+        static void SearchTripsMenu(
+            int[] tripIds,
+            string[] drivers,
+            string[] vehicles,
+            string[] origins,
+            int[] destinationIds,
+            System.DateTime[] tripDates,
+            double[] distances,
+            double[] cargoWeights,
+            string[] fuelConsumptions,
+            int count)
         {
-            double baseRate = 800.0;
-            double perKmRate = 12.0;
-            double perTonRate = 250.0;
-            return baseRate + perKmRate * distanceKm + perTonRate * weightTons;
-        }
-
-        static void TabulateTransportCost(double start, double end, double step, double distanceKm)
-        {
-            System.Console.WriteLine();
-            System.Console.WriteLine("Табулювання вартості рейсу залежно від ваги вантажу:");
-            System.Console.WriteLine($"{"Вага (т)",10} | {"Вартість (грн)",16}");
-            System.Console.WriteLine(new string('-', 29));
-
-            int maxSteps = 10000;
-            int stepCount = 0;
-
-            for (double w = start; w <= end + step * 0.0001 && stepCount < maxSteps; w += step)
+            if (count == 0)
             {
-                double weight = System.Math.Round(w, 4);
-                double cost = CalculateTripCost(weight, distanceKm);
-                System.Console.WriteLine($"{weight,10:F2} | {cost,16:F2}");
-                stepCount++;
+                System.Console.WriteLine("Сховище порожнє. Шукати нічого.");
+                return;
+            }
+
+            System.Console.WriteLine("Оберіть спосіб пошуку:");
+            System.Console.WriteLine("1 — За частиною текстового поля (водій, авто або пункт відправлення)");
+            System.Console.WriteLine("2 — За діапазоном числового поля (відстань або вага вантажу)");
+            int mode = ReadInt("Ваш вибір: ", 1, 2);
+            System.Console.WriteLine();
+
+            if (mode == 1)
+            {
+                string query = ReadNonEmptyString("Введіть текст для пошуку: ", 1);
+                SearchByText(
+                    tripIds,
+                    drivers,
+                    vehicles,
+                    origins,
+                    destinationIds,
+                    tripDates,
+                    distances,
+                    cargoWeights,
+                    fuelConsumptions,
+                    count,
+                    query);
+            }
+            else
+            {
+                System.Console.WriteLine("Оберіть числове поле:");
+                System.Console.WriteLine("1 — Відстань (км)");
+                System.Console.WriteLine("2 — Вага вантажу (т)");
+                int fieldChoice = ReadInt("Ваш вибір: ", 1, 2);
+
+                double minVal = ReadDouble("Введіть нижню межу (від): ", 0.0, 100000.0);
+                double maxVal = ReadDouble("Введіть верхню межу (до): ", 0.0, 100000.0);
+
+                if (minVal > maxVal)
+                {
+                    System.Console.WriteLine("Помилка: нижня межа не може бути більшою за верхню.");
+                    return;
+                }
+
+                double[] targetField = fieldChoice == 1 ? distances : cargoWeights;
+                SearchByRange(
+                    tripIds,
+                    drivers,
+                    vehicles,
+                    origins,
+                    destinationIds,
+                    tripDates,
+                    distances,
+                    cargoWeights,
+                    fuelConsumptions,
+                    targetField,
+                    count,
+                    minVal,
+                    maxVal);
             }
         }
 
-        static double[,] BuildSampleMatrix(int rows, int cols)
+        static void SearchByText(
+            int[] tripIds,
+            string[] drivers,
+            string[] vehicles,
+            string[] origins,
+            int[] destinationIds,
+            System.DateTime[] tripDates,
+            double[] distances,
+            double[] cargoWeights,
+            string[] fuelConsumptions,
+            int count,
+            string query)
         {
-            double[,] data = new double[rows, cols];
+            string normalizedQuery = query.Trim().ToLowerInvariant();
+            int foundCount = 0;
 
-            for (int r = 0; r < rows; r++)
+            for (int i = 0; i < count; i++)
             {
-                for (int c = 0; c < cols; c++)
+                bool matchDriver = drivers[i].ToLowerInvariant().Contains(normalizedQuery);
+                bool matchVehicle = vehicles[i].ToLowerInvariant().Contains(normalizedQuery);
+                bool matchOrigin = origins[i].ToLowerInvariant().Contains(normalizedQuery);
+
+                if (matchDriver || matchVehicle || matchOrigin)
                 {
-                    data[r, c] = System.Math.Round((r + 1) * 1.5 + (c + 1) * 0.5, 1);
+                    if (foundCount == 0)
+                    {
+                        PrintTableHeader();
+                    }
+
+                    PrintTripRow(
+                        tripIds[i],
+                        drivers[i],
+                        vehicles[i],
+                        origins[i],
+                        destinationIds[i],
+                        tripDates[i],
+                        distances[i],
+                        cargoWeights[i],
+                        fuelConsumptions[i]);
+                    foundCount++;
                 }
             }
 
-            return data;
+            if (foundCount == 0)
+            {
+                System.Console.WriteLine($"За запитом «{query.Trim()}» нічого не знайдено.");
+                return;
+            }
+
+            System.Console.WriteLine(new string('-', 99));
+            System.Console.WriteLine($"Знайдено записів: {foundCount}.");
         }
 
-        static void PrintSummaryTable(double[,] data, int rows, int cols)
+        static void SearchByRange(
+            int[] tripIds,
+            string[] drivers,
+            string[] vehicles,
+            string[] origins,
+            int[] destinationIds,
+            System.DateTime[] tripDates,
+            double[] distances,
+            double[] cargoWeights,
+            string[] fuelConsumptions,
+            double[] targetField,
+            int count,
+            double minVal,
+            double maxVal)
         {
-            const int colWidth = 10;
-            const int rowHeaderWidth = 10;
-            const int totalColWidth = 12;
+            int foundCount = 0;
 
-            System.Console.WriteLine();
-            System.Console.Write($"{"Рядок",rowHeaderWidth}");
-            for (int c = 0; c < cols; c++)
+            for (int i = 0; i < count; i++)
             {
-                System.Console.Write($" | {$"Стовп {c + 1}",colWidth}");
-            }
-            System.Console.WriteLine($" | {"Разом",totalColWidth}");
-
-            int lineLength = rowHeaderWidth + cols * (colWidth + 3) + (totalColWidth + 3);
-            System.Console.WriteLine(new string('-', lineLength));
-
-            double[] colTotals = new double[cols];
-            double grandTotal = 0;
-
-            for (int r = 0; r < rows; r++)
-            {
-                double rowSum = 0;
-                System.Console.Write($"{$"Рядок {r + 1}",rowHeaderWidth}");
-
-                for (int c = 0; c < cols; c++)
+                if (targetField[i] >= minVal && targetField[i] <= maxVal)
                 {
-                    double val = data[r, c];
-                    rowSum += val;
-                    colTotals[c] += val;
-                    System.Console.Write($" | {val,colWidth:F1}");
+                    if (foundCount == 0)
+                    {
+                        PrintTableHeader();
+                    }
+
+                    PrintTripRow(
+                        tripIds[i],
+                        drivers[i],
+                        vehicles[i],
+                        origins[i],
+                        destinationIds[i],
+                        tripDates[i],
+                        distances[i],
+                        cargoWeights[i],
+                        fuelConsumptions[i]);
+                    foundCount++;
                 }
-
-                grandTotal += rowSum;
-                System.Console.WriteLine($" | {rowSum,totalColWidth:F1}");
             }
 
-            System.Console.WriteLine(new string('-', lineLength));
-            System.Console.Write($"{"Разом",rowHeaderWidth}");
-
-            for (int c = 0; c < cols; c++)
+            if (foundCount == 0)
             {
-                System.Console.Write($" | {colTotals[c],colWidth:F1}");
+                System.Console.WriteLine($"У діапазоні від {minVal:F1} до {maxVal:F1} нічого не знайдено.");
+                return;
             }
 
-            System.Console.WriteLine($" | {grandTotal,totalColWidth:F1}");
+            System.Console.WriteLine(new string('-', 99));
+            System.Console.WriteLine($"Знайдено записів: {foundCount}.");
         }
 
         static void AddTripRecord(
@@ -353,26 +455,53 @@
 
             for (int i = 0; i < count; i++)
             {
-                string normalized = fuelConsumptions[i] is null ? string.Empty : fuelConsumptions[i].Trim().Replace(',', '.');
-                if (double.TryParse(
-                    normalized,
-                    System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture,
-                    out double value) &&
-                    !double.IsNaN(value) &&
-                    !double.IsInfinity(value))
+                if (TryParseFuelValue(fuelConsumptions[i], out double value))
                 {
                     totalFuel += value;
                     validCount++;
                 }
             }
 
-            if (validCount == 0)
+            return validCount > 0 ? totalFuel / validCount : 0.0;
+        }
+
+        static bool TryParseFuelValue(string rawFuel, out double value)
+        {
+            value = 0.0;
+            if (rawFuel is null)
             {
-                return 0.0;
+                return false;
             }
 
-            return totalFuel / validCount;
+            string normalized = rawFuel.Trim().Replace(',', '.');
+            return double.TryParse(
+                normalized,
+                System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out value) &&
+                !double.IsNaN(value) &&
+                !double.IsInfinity(value);
+        }
+
+        static void PrintTableHeader()
+        {
+            System.Console.WriteLine($"{"№",4} | {"Водій",-16} | {"Авто",-14} | {"Відправлення",-14} | {"Пункт",5} | {"Дата",10} | {"Км",7} | {"Тонн",6} | {"Витрата",9}");
+            System.Console.WriteLine(new string('-', 99));
+        }
+
+        static void PrintTripRow(
+            int tripId,
+            string driver,
+            string vehicle,
+            string origin,
+            int destinationId,
+            System.DateTime tripDate,
+            double distance,
+            double cargoWeight,
+            string fuelConsumption)
+        {
+            string dateStr = tripDate.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture);
+            System.Console.WriteLine($"{tripId,4} | {driver,-16} | {vehicle,-14} | {origin,-14} | {destinationId,5} | {dateStr,10} | {distance,7:F1} | {cargoWeight,6:F1} | {fuelConsumption,9}");
         }
 
         static void PrintTripsTable(
@@ -393,13 +522,20 @@
                 return;
             }
 
-            System.Console.WriteLine($"{"№",4} | {"Водій",-16} | {"Авто",-14} | {"Відправлення",-14} | {"Пункт",5} | {"Дата",10} | {"Км",7} | {"Тонн",6} | {"Витрата",9}");
-            System.Console.WriteLine(new string('-', 99));
+            PrintTableHeader();
 
             for (int i = 0; i < count; i++)
             {
-                string dateStr = tripDates[i].ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture);
-                System.Console.WriteLine($"{tripIds[i],4} | {drivers[i],-16} | {vehicles[i],-14} | {origins[i],-14} | {destinationIds[i],5} | {dateStr,10} | {distances[i],7:F1} | {cargoWeights[i],6:F1} | {fuelConsumptions[i],9}");
+                PrintTripRow(
+                    tripIds[i],
+                    drivers[i],
+                    vehicles[i],
+                    origins[i],
+                    destinationIds[i],
+                    tripDates[i],
+                    distances[i],
+                    cargoWeights[i],
+                    fuelConsumptions[i]);
             }
 
             System.Console.WriteLine(new string('-', 99));
