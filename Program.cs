@@ -133,7 +133,15 @@
                         break;
 
                     case "6":
-                        System.Console.WriteLine("Поки не зроблено.");
+                        ShowPivotTable(
+                            destinationIds,
+                            tripDates,
+                            distances,
+                            count,
+                            destIds,
+                            destNames,
+                            destCount,
+                            false);
                         Pause();
                         break;
 
@@ -206,7 +214,7 @@
             System.Console.WriteLine("3 — Знайти рейс за умовою");
             System.Console.WriteLine("4 — Змінити рейс");
             System.Console.WriteLine("5 — Видалити рейс");
-            System.Console.WriteLine("6 — Зведена таблиця (поки не зроблено)");
+            System.Console.WriteLine("6 — Зведена таблиця");
             System.Console.WriteLine("7 — Довідник пунктів призначення");
             System.Console.WriteLine("8 — Підсумки по рейсах");
             System.Console.WriteLine("9 — Заповнити тестовими даними");
@@ -231,6 +239,77 @@
             System.Console.WriteLine("  8. double — вага вантажу");
             System.Console.WriteLine("  9. string — витрата пального");
             System.Console.WriteLine("Підсумкова величина: витрата пального на 100 км по кожному автомобілю.");
+        }
+
+        static void ShowPivotTable(
+            int[] destinationIds,
+            System.DateTime[] tripDates,
+            double[] distances,
+            int count,
+            int[] destIds,
+            string[] destNames,
+            int destCount,
+            bool sumDistanceMode)
+        {
+            if (destCount == 0)
+            {
+                System.Console.WriteLine("Довідник пунктів призначення порожній. Неможливо побудувати зведену таблицю.");
+                return;
+            }
+
+            if (count == 0)
+            {
+                System.Console.WriteLine("Сховище рейсів порожнє. Немає даних для зведеної таблиці.");
+                return;
+            }
+
+            const int monthsCount = 12;
+            string[] monthLabels = { "Січ", "Лют", "Бер", "Кві", "Тра", "Чер", "Лип", "Сер", "Вер", "Жов", "Лис", "Гру" };
+            double[,] matrix = new double[destCount, monthsCount];
+
+            for (int i = 0; i < count; i++)
+            {
+                int rowIndex = FindDestinationIndexById(destIds, destCount, destinationIds[i]);
+                int colIndex = tripDates[i].Month - 1;
+
+                if (rowIndex >= 0 && colIndex >= 0 && colIndex < monthsCount)
+                {
+                    matrix[rowIndex, colIndex] += sumDistanceMode ? distances[i] : 1.0;
+                }
+            }
+
+            string modeTitle = sumDistanceMode ? "Сумарна відстань рейсів (км)" : "Кількість рейсів";
+            System.Console.WriteLine($"=== ЗВЕДЕНА ТАБЛИЦЯ: {modeTitle} ===");
+
+            const int nameWidth = 14;
+            const int cellWidth = 6;
+
+            System.Console.Write($"{"Пункт",-nameWidth}");
+            for (int m = 0; m < monthsCount; m++)
+            {
+                System.Console.Write($" | {monthLabels[m],cellWidth}");
+            }
+            System.Console.WriteLine();
+
+            int lineWidth = nameWidth + monthsCount * (cellWidth + 3);
+            System.Console.WriteLine(new string('-', lineWidth));
+
+            for (int r = 0; r < destCount; r++)
+            {
+                System.Console.Write($"{destNames[r],-nameWidth}");
+                for (int c = 0; c < monthsCount; c++)
+                {
+                    if (sumDistanceMode)
+                    {
+                        System.Console.Write($" | {matrix[r, c],cellWidth:F0}");
+                    }
+                    else
+                    {
+                        System.Console.Write($" | {(int)matrix[r, c],cellWidth}");
+                    }
+                }
+                System.Console.WriteLine();
+            }
         }
 
         static void ManageDestinationsMenu(
