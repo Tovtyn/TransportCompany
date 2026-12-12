@@ -133,15 +133,14 @@
                         break;
 
                     case "6":
-                        ShowPivotTable(
+                        RunPivotTableMenu(
                             destinationIds,
                             tripDates,
                             distances,
                             count,
                             destIds,
                             destNames,
-                            destCount,
-                            false);
+                            destCount);
                         Pause();
                         break;
 
@@ -208,7 +207,7 @@
         static void ShowMenu()
         {
             System.Console.Clear();
-            System.Console.WriteLine("=== ТРАНСПОРТНА КОМПАНІЯ ===");
+            System.Console.WriteLine("=== ТРАНСПОРТНА КОМПАНІЯ (Лабораторна 12) ===");
             System.Console.WriteLine("1 — Показати всі рейси");
             System.Console.WriteLine("2 — Додати рейс");
             System.Console.WriteLine("3 — Знайти рейс за умовою");
@@ -239,6 +238,32 @@
             System.Console.WriteLine("  8. double — вага вантажу");
             System.Console.WriteLine("  9. string — витрата пального");
             System.Console.WriteLine("Підсумкова величина: витрата пального на 100 км по кожному автомобілю.");
+        }
+
+        static void RunPivotTableMenu(
+            int[] destinationIds,
+            System.DateTime[] tripDates,
+            double[] distances,
+            int count,
+            int[] destIds,
+            string[] destNames,
+            int destCount)
+        {
+            System.Console.WriteLine("Оберіть показник для зведеної таблиці:");
+            System.Console.WriteLine("1 — Кількість рейсів");
+            System.Console.WriteLine("2 — Сума відстаней (км)");
+            int mode = ReadInt("Ваш вибір: ", 1, 2);
+            System.Console.WriteLine();
+
+            ShowPivotTable(
+                destinationIds,
+                tripDates,
+                distances,
+                count,
+                destIds,
+                destNames,
+                destCount,
+                mode == 2);
         }
 
         static void ShowPivotTable(
@@ -283,33 +308,83 @@
 
             const int nameWidth = 14;
             const int cellWidth = 6;
+            const int totalWidth = 8;
 
             System.Console.Write($"{"Пункт",-nameWidth}");
             for (int m = 0; m < monthsCount; m++)
             {
                 System.Console.Write($" | {monthLabels[m],cellWidth}");
             }
-            System.Console.WriteLine();
+            System.Console.WriteLine($" | {"Разом",totalWidth}");
 
-            int lineWidth = nameWidth + monthsCount * (cellWidth + 3);
+            int lineWidth = nameWidth + monthsCount * (cellWidth + 3) + (totalWidth + 3);
             System.Console.WriteLine(new string('-', lineWidth));
+
+            double[] colTotals = new double[monthsCount];
+            double sumOfRowTotals = 0.0;
 
             for (int r = 0; r < destCount; r++)
             {
+                double rowTotal = 0.0;
                 System.Console.Write($"{destNames[r],-nameWidth}");
+
                 for (int c = 0; c < monthsCount; c++)
                 {
+                    double cell = matrix[r, c];
+                    rowTotal += cell;
+                    colTotals[c] += cell;
+
                     if (sumDistanceMode)
                     {
-                        System.Console.Write($" | {matrix[r, c],cellWidth:F0}");
+                        System.Console.Write($" | {cell,cellWidth:F0}");
                     }
                     else
                     {
-                        System.Console.Write($" | {(int)matrix[r, c],cellWidth}");
+                        System.Console.Write($" | {(int)cell,cellWidth}");
                     }
                 }
-                System.Console.WriteLine();
+
+                sumOfRowTotals += rowTotal;
+
+                if (sumDistanceMode)
+                {
+                    System.Console.WriteLine($" | {rowTotal,totalWidth:F1}");
+                }
+                else
+                {
+                    System.Console.WriteLine($" | {(int)rowTotal,totalWidth}");
+                }
             }
+
+            System.Console.WriteLine(new string('-', lineWidth));
+            System.Console.Write($"{"Разом",-nameWidth}");
+
+            double sumOfColTotals = 0.0;
+            for (int c = 0; c < monthsCount; c++)
+            {
+                sumOfColTotals += colTotals[c];
+                if (sumDistanceMode)
+                {
+                    System.Console.Write($" | {colTotals[c],cellWidth:F0}");
+                }
+                else
+                {
+                    System.Console.Write($" | {(int)colTotals[c],cellWidth}");
+                }
+            }
+
+            if (sumDistanceMode)
+            {
+                System.Console.WriteLine($" | {sumOfRowTotals,totalWidth:F1}");
+            }
+            else
+            {
+                System.Console.WriteLine($" | {(int)sumOfRowTotals,totalWidth}");
+            }
+
+            System.Console.WriteLine(new string('-', lineWidth));
+            bool totalsMatch = System.Math.Abs(sumOfRowTotals - sumOfColTotals) < 0.0001;
+            System.Console.WriteLine($"Перевірка підсумків: сума рядків = {sumOfRowTotals:F1}, сума стовпців = {sumOfColTotals:F1} (збігаються: {(totalsMatch ? "так" : "ні")}).");
         }
 
         static void ManageDestinationsMenu(
