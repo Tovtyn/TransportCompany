@@ -109,7 +109,11 @@
                         break;
 
                     case "6":
-                        System.Console.WriteLine("Поки не зроблено.");
+                        ShowSummaryReport(
+                            tripIds,
+                            distances,
+                            fuelConsumptions,
+                            count);
                         Pause();
                         break;
 
@@ -157,7 +161,7 @@
             System.Console.WriteLine("3 — Знайти рейс за умовою");
             System.Console.WriteLine("4 — Змінити рейс");
             System.Console.WriteLine("5 — Видалити рейс");
-            System.Console.WriteLine("6 — Підсумки (поки не зроблено)");
+            System.Console.WriteLine("6 — Підсумки");
             System.Console.WriteLine("7 — Заповнити тестовими рейсами");
             System.Console.WriteLine("8 — Довідка про тему та сутності");
             System.Console.WriteLine("0 — Вихід");
@@ -180,6 +184,102 @@
             System.Console.WriteLine("  8. double — вага вантажу");
             System.Console.WriteLine("  9. string — витрата пального");
             System.Console.WriteLine("Підсумкова величина: витрата пального на 100 км по кожному автомобілю.");
+        }
+
+        static void CalculateSinglePassSummary(
+            int[] tripIds,
+            double[] distances,
+            string[] fuelConsumptions,
+            int count,
+            out int totalRecords,
+            out double averageFuelPer100Km,
+            out double maxDistance,
+            out int maxDistanceTripId,
+            out double minDistance,
+            out int minDistanceTripId,
+            out double averageDistance)
+        {
+            totalRecords = count;
+
+            if (count <= 0)
+            {
+                averageFuelPer100Km = 0.0;
+                maxDistance = 0.0;
+                maxDistanceTripId = -1;
+                minDistance = 0.0;
+                minDistanceTripId = -1;
+                averageDistance = 0.0;
+                return;
+            }
+
+            double distanceSum = 0.0;
+            double fuelSum = 0.0;
+            int validFuelCount = 0;
+
+            maxDistance = distances[0];
+            maxDistanceTripId = tripIds[0];
+            minDistance = distances[0];
+            minDistanceTripId = tripIds[0];
+
+            for (int i = 0; i < count; i++)
+            {
+                double currentDistance = distances[i];
+                distanceSum += currentDistance;
+
+                if (currentDistance > maxDistance)
+                {
+                    maxDistance = currentDistance;
+                    maxDistanceTripId = tripIds[i];
+                }
+
+                if (currentDistance < minDistance)
+                {
+                    minDistance = currentDistance;
+                    minDistanceTripId = tripIds[i];
+                }
+
+                if (TryParseFuelValue(fuelConsumptions[i], out double fuelVal))
+                {
+                    fuelSum += fuelVal;
+                    validFuelCount++;
+                }
+            }
+
+            averageDistance = distanceSum / count;
+            averageFuelPer100Km = validFuelCount > 0 ? fuelSum / validFuelCount : 0.0;
+        }
+
+        static void ShowSummaryReport(
+            int[] tripIds,
+            double[] distances,
+            string[] fuelConsumptions,
+            int count)
+        {
+            if (count == 0)
+            {
+                System.Console.WriteLine("Сховище порожнє. Немає даних для підрахунку підсумків.");
+                return;
+            }
+
+            CalculateSinglePassSummary(
+                tripIds,
+                distances,
+                fuelConsumptions,
+                count,
+                out int totalRecords,
+                out double averageFuelPer100Km,
+                out double maxDistance,
+                out int maxDistanceTripId,
+                out double minDistance,
+                out int minDistanceTripId,
+                out double averageDistance);
+
+            System.Console.WriteLine("=== ПІДСУМКИ ПО РЕЙСАХ ===");
+            System.Console.WriteLine($"Кількість записів: {totalRecords}");
+            System.Console.WriteLine($"Середня витрата пального на 100 км: {averageFuelPer100Km:F2} л/100 км");
+            System.Console.WriteLine($"Найбільша відстань: {maxDistance:F1} км (рейс №{maxDistanceTripId})");
+            System.Console.WriteLine($"Найменша відстань: {minDistance:F1} км (рейс №{minDistanceTripId})");
+            System.Console.WriteLine($"Середня відстань рейсу: {averageDistance:F2} км");
         }
 
         static int FindIndexByTripId(int[] tripIds, int count, int targetId)
