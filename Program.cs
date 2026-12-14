@@ -329,7 +329,7 @@
         static void ShowMenu()
         {
             System.Console.Clear();
-            System.Console.WriteLine("=== ТРАНСПОРТНА КОМПАНІЯ (Лабораторна 13) ===");
+            System.Console.WriteLine("=== ТРАНСПОРТНА КОМПАНІЯ ===");
             System.Console.WriteLine("1 — Показати всі рейси");
             System.Console.WriteLine("2 — Додати рейс");
             System.Console.WriteLine("3 — Знайти рейс за умовою");
@@ -1188,15 +1188,21 @@
             }
 
             System.Console.WriteLine("Оберіть спосіб пошуку:");
-            System.Console.WriteLine("1 — За частиною текстового поля (водій, авто, пункт відправлення або призначення)");
+            System.Console.WriteLine("1 — За всіма текстовими полями (водій, авто, пункт відправлення, пункт призначення)");
             System.Console.WriteLine("2 — За діапазоном числового поля (відстань або вага вантажу)");
             int mode = ReadInt("Ваш вибір: ", 1, 2);
             System.Console.WriteLine();
 
             if (mode == 1)
             {
+                System.Console.WriteLine("Оберіть режим збігу:");
+                System.Console.WriteLine("1 — Будь-де в рядку");
+                System.Console.WriteLine("2 — Тільки з початку значення");
+                int matchMode = ReadInt("Ваш вибір: ", 1, 2);
+                System.Console.WriteLine();
+
                 string query = ReadNormalizedNonEmpty("Введіть текст для пошуку: ");
-                SearchByText(
+                SearchByAllTextFields(
                     tripIds,
                     drivers,
                     vehicles,
@@ -1210,7 +1216,8 @@
                     destIds,
                     destNames,
                     destCount,
-                    query);
+                    query,
+                    matchMode == 2);
             }
             else
             {
@@ -1249,7 +1256,18 @@
             }
         }
 
-        static void SearchByText(
+        static bool TextMatches(string fieldValue, string normalizedLowerQuery, bool startsWithOnly)
+        {
+            string normalizedField = Normalize(fieldValue).ToLowerInvariant();
+            if (startsWithOnly)
+            {
+                return normalizedField.StartsWith(normalizedLowerQuery, System.StringComparison.Ordinal);
+            }
+
+            return normalizedField.Contains(normalizedLowerQuery, System.StringComparison.Ordinal);
+        }
+
+        static void SearchByAllTextFields(
             int[] tripIds,
             string[] drivers,
             string[] vehicles,
@@ -1263,27 +1281,35 @@
             int[] destIds,
             string[] destNames,
             int destCount,
-            string query)
+            string query,
+            bool startsWithOnly)
         {
-            string normalizedQuery = Normalize(query).ToLowerInvariant();
+            string cleanQuery = Normalize(query);
+            string normalizedLowerQuery = cleanQuery.ToLowerInvariant();
             int foundCount = 0;
 
             for (int i = 0; i < count; i++)
             {
                 string destName = GetDestinationNameById(destIds, destNames, destCount, destinationIds[i]);
-                bool matchDriver = Normalize(drivers[i]).ToLowerInvariant().Contains(normalizedQuery);
-                bool matchVehicle = Normalize(vehicles[i]).ToLowerInvariant().Contains(normalizedQuery);
-                bool matchOrigin = Normalize(origins[i]).ToLowerInvariant().Contains(normalizedQuery);
-                bool matchDestination = Normalize(destName).ToLowerInvariant().Contains(normalizedQuery);
+                bool matchDriver = TextMatches(drivers[i], normalizedLowerQuery, startsWithOnly);
+                bool matchVehicle = TextMatches(vehicles[i], normalizedLowerQuery, startsWithOnly);
+                bool matchOrigin = TextMatches(origins[i], normalizedLowerQuery, startsWithOnly);
+                bool matchDestination = TextMatches(destName, normalizedLowerQuery, startsWithOnly);
 
                 if (matchDriver || matchVehicle || matchOrigin || matchDestination)
                 {
                     if (foundCount == 0)
                     {
-                        PrintTableHeader();
+                        PrintSearchTableHeader();
                     }
 
-                    PrintTripRow(
+                    System.Text.StringBuilder matchedFields = new System.Text.StringBuilder();
+                    AppendMatchedField(matchedFields, matchDriver, "Водій");
+                    AppendMatchedField(matchedFields, matchVehicle, "Авто");
+                    AppendMatchedField(matchedFields, matchOrigin, "Відправлення");
+                    AppendMatchedField(matchedFields, matchDestination, "Призначення");
+
+                    PrintSearchTripRow(
                         tripIds[i],
                         drivers[i],
                         vehicles[i],
@@ -1292,19 +1318,58 @@
                         tripDates[i],
                         distances[i],
                         cargoWeights[i],
-                        fuelConsumptions[i]);
+                        fuelConsumptions[i],
+                        matchedFields.ToString());
                     foundCount++;
                 }
             }
 
+            string modeLabel = startsWithOnly ? "з початку значення" : "будь-де в рядку";
             if (foundCount == 0)
             {
-                System.Console.WriteLine($"За запитом «{Normalize(query)}» нічого не знайдено.");
+                System.Console.WriteLine($"За запитом «{cleanQuery}» (режим: {modeLabel}) нічого не знайдено.");
                 return;
             }
 
-            System.Console.WriteLine(new string('-', 109));
-            System.Console.WriteLine($"Знайдено записів: {foundCount}.");
+            System.Console.WriteLine(new string('-', 136));
+            System.Console.WriteLine($"Знайдено записів: {foundCount} (режим: {modeLabel}).");
+        }
+
+        static void AppendMatchedField(System.Text.StringBuilder builder, bool isMatch, string label)
+        {
+            if (!isMatch)
+            {
+                return;
+            }
+
+            if (builder.Length > 0)
+            {
+                builder.Append(", ");
+            }
+
+            builder.Append(label);
+        }
+
+        static void PrintSearchTableHeader()
+        {
+            System.Console.WriteLine($"{"№",4} | {Fit("Водій", 16)} | {Fit("Авто", 13)} | {Fit("Відправлення", 13)} | {Fit("Призначення", 15)} | {"Дата",10} | {"Км",7} | {"Тонн",6} | {"Витрата",8} | {Fit("Збіг у полі", 24)}");
+            System.Console.WriteLine(new string('-', 136));
+        }
+
+        static void PrintSearchTripRow(
+            int tripId,
+            string driver,
+            string vehicle,
+            string origin,
+            string destinationName,
+            System.DateTime tripDate,
+            double distance,
+            double cargoWeight,
+            string fuelConsumption,
+            string matchedFields)
+        {
+            string dateStr = tripDate.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture);
+            System.Console.WriteLine($"{tripId,4} | {Fit(driver, 16)} | {Fit(vehicle, 13)} | {Fit(origin, 13)} | {Fit(destinationName, 15)} | {dateStr,10} | {distance,7:F1} | {cargoWeight,6:F1} | {Fit(fuelConsumption, 8)} | {Fit(matchedFields, 24)}");
         }
 
         static void SearchByRange(
