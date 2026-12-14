@@ -8,6 +8,16 @@
             System.Console.InputEncoding = System.Text.Encoding.UTF8;
 
             const int capacity = 100;
+            const int userCapacity = 50;
+
+            int[] userIds = new int[userCapacity];
+            string[] userLogins = new string[userCapacity];
+            byte[][] userPasswordHashes = new byte[userCapacity][];
+            string[] userRoles = new string[userCapacity];
+            int userCount = 0;
+            int nextUserId = 1;
+
+            EnsureInitialAdmin(userIds, userLogins, userPasswordHashes, userRoles, ref userCount, ref nextUserId);
 
             int[] destIds = new int[capacity];
             string[] destNames = new string[capacity];
@@ -28,15 +38,31 @@
             int count = 0;
             int nextId = 1;
 
+            int currentUserIndex = -1;
             bool running = true;
 
             while (running)
             {
-                ShowMenu();
+                if (currentUserIndex < 0)
+                {
+                    currentUserIndex = AuthPrompt(
+                        userIds,
+                        userLogins,
+                        userPasswordHashes,
+                        userRoles,
+                        ref userCount,
+                        ref nextUserId,
+                        userCapacity,
+                        ref running);
+                    continue;
+                }
+
+                string currentRole = userRoles[currentUserIndex];
+                ShowMenu(currentRole, userLogins[currentUserIndex]);
                 string? input = System.Console.ReadLine();
                 System.Console.WriteLine();
 
-                switch (input?.Trim())
+                switch (Normalize(input))
                 {
                     case "1":
                         PrintTripsTable(
@@ -57,23 +83,31 @@
                         break;
 
                     case "2":
-                        AddTripRecord(
-                            tripIds,
-                            drivers,
-                            vehicles,
-                            origins,
-                            destinationIds,
-                            tripDates,
-                            distances,
-                            cargoWeights,
-                            fuelConsumptions,
-                            ref count,
-                            ref nextId,
-                            capacity,
-                            destIds,
-                            destNames,
-                            destActive,
-                            destCount);
+                        if (currentRole == "адміністратор")
+                        {
+                            AddTripRecord(
+                                currentRole,
+                                tripIds,
+                                drivers,
+                                vehicles,
+                                origins,
+                                destinationIds,
+                                tripDates,
+                                distances,
+                                cargoWeights,
+                                fuelConsumptions,
+                                ref count,
+                                ref nextId,
+                                capacity,
+                                destIds,
+                                destNames,
+                                destActive,
+                                destCount);
+                        }
+                        else
+                        {
+                            System.Console.WriteLine("Невідомий пункт меню для поточної ролі.");
+                        }
                         Pause();
                         break;
 
@@ -96,39 +130,55 @@
                         break;
 
                     case "4":
-                        EditTripRecord(
-                            tripIds,
-                            drivers,
-                            vehicles,
-                            origins,
-                            destinationIds,
-                            tripDates,
-                            distances,
-                            cargoWeights,
-                            fuelConsumptions,
-                            count,
-                            destIds,
-                            destNames,
-                            destActive,
-                            destCount);
+                        if (currentRole == "адміністратор")
+                        {
+                            EditTripRecord(
+                                currentRole,
+                                tripIds,
+                                drivers,
+                                vehicles,
+                                origins,
+                                destinationIds,
+                                tripDates,
+                                distances,
+                                cargoWeights,
+                                fuelConsumptions,
+                                count,
+                                destIds,
+                                destNames,
+                                destActive,
+                                destCount);
+                        }
+                        else
+                        {
+                            System.Console.WriteLine("Невідомий пункт меню для поточної ролі.");
+                        }
                         Pause();
                         break;
 
                     case "5":
-                        DeleteTripRecord(
-                            tripIds,
-                            drivers,
-                            vehicles,
-                            origins,
-                            destinationIds,
-                            tripDates,
-                            distances,
-                            cargoWeights,
-                            fuelConsumptions,
-                            ref count,
-                            destIds,
-                            destNames,
-                            destCount);
+                        if (currentRole == "адміністратор")
+                        {
+                            DeleteTripRecord(
+                                currentRole,
+                                tripIds,
+                                drivers,
+                                vehicles,
+                                origins,
+                                destinationIds,
+                                tripDates,
+                                distances,
+                                cargoWeights,
+                                fuelConsumptions,
+                                ref count,
+                                destIds,
+                                destNames,
+                                destCount);
+                        }
+                        else
+                        {
+                            System.Console.WriteLine("Невідомий пункт меню для поточної ролі.");
+                        }
                         Pause();
                         break;
 
@@ -145,49 +195,91 @@
                         break;
 
                     case "7":
-                        ManageDestinationsMenu(
-                            destIds,
-                            destNames,
-                            destActive,
-                            ref destCount,
-                            ref nextDestId,
-                            capacity);
+                        if (currentRole == "адміністратор")
+                        {
+                            ManageDestinationsMenu(
+                                currentRole,
+                                destIds,
+                                destNames,
+                                destActive,
+                                ref destCount,
+                                ref nextDestId,
+                                capacity);
+                        }
+                        else
+                        {
+                            System.Console.WriteLine("Невідомий пункт меню для поточної ролі.");
+                        }
                         Pause();
                         break;
 
                     case "8":
-                        ShowSummaryReport(
-                            tripIds,
-                            distances,
-                            fuelConsumptions,
-                            count);
+                        if (currentRole == "адміністратор")
+                        {
+                            ShowSummaryReport(
+                                currentRole,
+                                tripIds,
+                                distances,
+                                fuelConsumptions,
+                                count);
+                        }
+                        else
+                        {
+                            System.Console.WriteLine("Невідомий пункт меню для поточної ролі.");
+                        }
                         Pause();
                         break;
 
                     case "9":
-                        SeedSampleData(
-                            tripIds,
-                            drivers,
-                            vehicles,
-                            origins,
-                            destinationIds,
-                            tripDates,
-                            distances,
-                            cargoWeights,
-                            fuelConsumptions,
-                            ref count,
-                            ref nextId,
-                            capacity,
-                            destIds,
-                            destNames,
-                            destActive,
-                            ref destCount,
-                            ref nextDestId);
+                        if (currentRole == "адміністратор")
+                        {
+                            SeedSampleData(
+                                currentRole,
+                                tripIds,
+                                drivers,
+                                vehicles,
+                                origins,
+                                destinationIds,
+                                tripDates,
+                                distances,
+                                cargoWeights,
+                                fuelConsumptions,
+                                ref count,
+                                ref nextId,
+                                capacity,
+                                destIds,
+                                destNames,
+                                destActive,
+                                ref destCount,
+                                ref nextDestId);
+                        }
+                        else
+                        {
+                            System.Console.WriteLine("Невідомий пункт меню для поточної ролі.");
+                        }
                         Pause();
                         break;
 
                     case "10":
-                        ShowAbout();
+                        if (currentRole == "адміністратор")
+                        {
+                            ShowAbout(currentRole);
+                        }
+                        else
+                        {
+                            System.Console.WriteLine("Невідомий пункт меню для поточної ролі.");
+                        }
+                        Pause();
+                        break;
+
+                    case "11":
+                        RunCodeResearch();
+                        Pause();
+                        break;
+
+                    case "12":
+                        currentUserIndex = -1;
+                        System.Console.WriteLine("Виконано вихід із сеансу.");
                         Pause();
                         break;
 
@@ -197,11 +289,260 @@
                         break;
 
                     default:
-                        System.Console.WriteLine("Помилка: оберіть пункт меню зі списку (0–10).");
+                        System.Console.WriteLine("Помилка: оберіть коректний пункт меню.");
                         Pause();
                         break;
                 }
             }
+        }
+
+        static void EnsureInitialAdmin(
+            int[] userIds,
+            string[] userLogins,
+            byte[][] userPasswordHashes,
+            string[] userRoles,
+            ref int userCount,
+            ref int nextUserId)
+        {
+            if (userCount > 0)
+            {
+                return;
+            }
+
+            userIds[0] = nextUserId;
+            userLogins[0] = "admin";
+            userPasswordHashes[0] = ComputePasswordHash("admin123");
+            userRoles[0] = "адміністратор";
+            nextUserId++;
+            userCount = 1;
+        }
+
+        static byte[] ComputePasswordHash(string password)
+        {
+            byte[] utf8Bytes = System.Text.Encoding.UTF8.GetBytes(password);
+            return System.Security.Cryptography.SHA256.HashData(utf8Bytes);
+        }
+
+        static string ReadPassword(string prompt)
+        {
+            System.Console.Write(prompt);
+            System.Text.StringBuilder passwordBuilder = new System.Text.StringBuilder();
+
+            while (true)
+            {
+                System.ConsoleKeyInfo key = System.Console.ReadKey(intercept: true);
+
+                if (key.Key == System.ConsoleKey.Enter)
+                {
+                    System.Console.WriteLine();
+                    return passwordBuilder.ToString();
+                }
+
+                if (key.Key == System.ConsoleKey.Backspace)
+                {
+                    if (passwordBuilder.Length > 0)
+                    {
+                        passwordBuilder.Length--;
+                    }
+                    continue;
+                }
+
+                if (!char.IsControl(key.KeyChar))
+                {
+                    passwordBuilder.Append(key.KeyChar);
+                }
+            }
+        }
+
+        static int AuthPrompt(
+            int[] userIds,
+            string[] userLogins,
+            byte[][] userPasswordHashes,
+            string[] userRoles,
+            ref int userCount,
+            ref int nextUserId,
+            int userCapacity,
+            ref bool running)
+        {
+            System.Console.Clear();
+            System.Console.WriteLine("=== ВХІД У СИСТЕМУ «ТРАНСПОРТНА КОМПАНІЯ» ===");
+            System.Console.WriteLine("1 — Увійти");
+            System.Console.WriteLine("2 — Зареєструватися");
+            System.Console.WriteLine("0 — Вихід з програми");
+            System.Console.Write("Ваш вибір: ");
+            string choice = Normalize(System.Console.ReadLine());
+            System.Console.WriteLine();
+
+            if (choice == "1")
+            {
+                return LoginUser(userLogins, userPasswordHashes, userCount);
+            }
+
+            if (choice == "2")
+            {
+                return RegisterUser(userIds, userLogins, userPasswordHashes, userRoles, ref userCount, ref nextUserId, userCapacity);
+            }
+
+            if (choice == "0")
+            {
+                running = false;
+                System.Console.WriteLine("Роботу завершено.");
+                return -1;
+            }
+
+            System.Console.WriteLine("Помилка: оберіть 1, 2 або 0.");
+            Pause();
+            return -1;
+        }
+
+        static int LoginUser(string[] userLogins, byte[][] userPasswordHashes, int userCount)
+        {
+            System.Console.Write("Логін: ");
+            string login = Normalize(System.Console.ReadLine()).ToLowerInvariant();
+            string password = ReadPassword("Пароль: ");
+
+            int foundIndex = -1;
+            for (int i = 0; i < userCount; i++)
+            {
+                if (userLogins[i].ToLowerInvariant() == login)
+                {
+                    foundIndex = i;
+                    break;
+                }
+            }
+
+            byte[] inputHash = ComputePasswordHash(password);
+
+            if (foundIndex < 0 ||
+                userPasswordHashes[foundIndex] is null ||
+                !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(userPasswordHashes[foundIndex], inputHash))
+            {
+                System.Console.WriteLine("Невірний логін або пароль.");
+                Pause();
+                return -1;
+            }
+
+            System.Console.WriteLine($"Вхід виконано. Вітаємо, {userLogins[foundIndex]}.");
+            Pause();
+            return foundIndex;
+        }
+
+        static int RegisterUser(
+            int[] userIds,
+            string[] userLogins,
+            byte[][] userPasswordHashes,
+            string[] userRoles,
+            ref int userCount,
+            ref int nextUserId,
+            int userCapacity)
+        {
+            if (userCount >= userCapacity)
+            {
+                System.Console.WriteLine("Досягнуто максимальну кількість користувачів.");
+                Pause();
+                return -1;
+            }
+
+            string login;
+            while (true)
+            {
+                System.Console.Write("Введіть логін (не менше 2 символів): ");
+                login = Normalize(System.Console.ReadLine());
+
+                if (login.Length < 2)
+                {
+                    System.Console.WriteLine("Помилка: логін має містити щонайменше 2 символи.");
+                    continue;
+                }
+
+                bool exists = false;
+                string candidateLower = login.ToLowerInvariant();
+                for (int i = 0; i < userCount; i++)
+                {
+                    if (userLogins[i].ToLowerInvariant() == candidateLower)
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
+
+                if (exists)
+                {
+                    System.Console.WriteLine("Помилка: користувач із таким логіном уже існує.");
+                    continue;
+                }
+
+                break;
+            }
+
+            string password;
+            while (true)
+            {
+                password = ReadPassword("Введіть пароль (не менше 4 символів): ");
+                if (password.Length < 4)
+                {
+                    System.Console.WriteLine("Помилка: пароль має містити щонайменше 4 символи.");
+                    continue;
+                }
+
+                break;
+            }
+
+            int index = userCount;
+            userIds[index] = nextUserId;
+            userLogins[index] = login;
+            userPasswordHashes[index] = ComputePasswordHash(password);
+            userRoles[index] = "користувач";
+
+            nextUserId++;
+            userCount++;
+
+            System.Console.WriteLine($"Реєстрацію завершено. Призначена роль: {userRoles[index]}.");
+            Pause();
+            return index;
+        }
+
+        static void RunCodeResearch()
+        {
+            System.Console.WriteLine("=== ДОСЛІД ІЗ КОДАМИ СИМВОЛІВ ТА UTF-8 ===");
+            System.Console.Write("Введіть рядок (латиниця, кирилиця або емодзі): ");
+            string sample = System.Console.ReadLine() ?? string.Empty;
+            System.Console.WriteLine();
+
+            System.Console.WriteLine($"{Fit("Символ", 10)} | {Fit("Код", 12)} | {Fit("Байт UTF-8", 12)}");
+            System.Console.WriteLine(new string('-', 40));
+
+            int i = 0;
+            while (i < sample.Length)
+            {
+                int codePoint;
+                string glyph;
+                int step;
+
+                if (char.IsSurrogatePair(sample, i))
+                {
+                    codePoint = char.ConvertToUtf32(sample, i);
+                    glyph = sample.Substring(i, 2);
+                    step = 2;
+                }
+                else
+                {
+                    codePoint = sample[i];
+                    glyph = sample.Substring(i, 1);
+                    step = 1;
+                }
+
+                int utf8Bytes = System.Text.Encoding.UTF8.GetByteCount(glyph);
+                string hexCode = $"U+{codePoint:X4}";
+                System.Console.WriteLine($"{Fit(glyph, 10)} | {Fit(hexCode, 12)} | {utf8Bytes,12}");
+
+                i += step;
+            }
+
+            int totalChars = sample.Length;
+            int totalUtf8Bytes = System.Text.Encoding.UTF8.GetByteCount(sample);
+            System.Console.WriteLine(new string('-', 40));
+            System.Console.WriteLine($"Підсумок: символів (UTF-16 одиниць) — {totalChars}, байтів у UTF-8 — {totalUtf8Bytes}.");
         }
 
         static string Normalize(string? value)
@@ -326,26 +667,49 @@
             return letterCount >= 2;
         }
 
-        static void ShowMenu()
+        static void ShowMenu(string role, string login)
         {
             System.Console.Clear();
-            System.Console.WriteLine("=== ТРАНСПОРТНА КОМПАНІЯ ===");
+            System.Console.WriteLine($"=== ТРАНСПОРТНА КОМПАНІЯ (Лабораторна 14) | Користувач: {login} [{role}] ===");
             System.Console.WriteLine("1 — Показати всі рейси");
-            System.Console.WriteLine("2 — Додати рейс");
+
+            if (role == "адміністратор")
+            {
+                System.Console.WriteLine("2 — Додати рейс");
+            }
+
             System.Console.WriteLine("3 — Знайти рейс за умовою");
-            System.Console.WriteLine("4 — Змінити рейс");
-            System.Console.WriteLine("5 — Видалити рейс");
+
+            if (role == "адміністратор")
+            {
+                System.Console.WriteLine("4 — Змінити рейс");
+                System.Console.WriteLine("5 — Видалити рейс");
+            }
+
             System.Console.WriteLine("6 — Зведена таблиця");
-            System.Console.WriteLine("7 — Довідник пунктів призначення");
-            System.Console.WriteLine("8 — Підсумки по рейсах");
-            System.Console.WriteLine("9 — Заповнити тестовими даними");
-            System.Console.WriteLine("10 — Довідка про тему та сутності");
-            System.Console.WriteLine("0 — Вихід");
+
+            if (role == "адміністратор")
+            {
+                System.Console.WriteLine("7 — Довідник пунктів призначення");
+                System.Console.WriteLine("8 — Підсумки по рейсах");
+                System.Console.WriteLine("9 — Заповнити тестовими даними");
+                System.Console.WriteLine("10 — Довідка про тему та сутності");
+            }
+
+            System.Console.WriteLine("11 — Дослід із кодами символів та UTF-8");
+            System.Console.WriteLine("12 — Вийти з акаунта");
+            System.Console.WriteLine("0 — Вихід з програми");
             System.Console.Write("Ваш вибір: ");
         }
 
-        static void ShowAbout()
+        static void ShowAbout(string role)
         {
+            if (role != "адміністратор")
+            {
+                System.Console.WriteLine("Доступ заборонено: дія доступна лише адміністратору.");
+                return;
+            }
+
             System.Console.WriteLine("Тема: Транспортна компанія");
             System.Console.WriteLine("Сутності: Користувач, Рейс, Пункт призначення (довідник).");
             System.Console.WriteLine("Головна сутність: Рейс.");
@@ -510,6 +874,7 @@
         }
 
         static void ManageDestinationsMenu(
+            string role,
             int[] destIds,
             string[] destNames,
             bool[] destActive,
@@ -517,6 +882,12 @@
             ref int nextDestId,
             int capacity)
         {
+            if (role != "адміністратор")
+            {
+                System.Console.WriteLine("Доступ заборонено: керування довідником доступне лише адміністратору.");
+                return;
+            }
+
             System.Console.WriteLine("=== ДОВІДНИК ПУНКТІВ ПРИЗНАЧЕННЯ ===");
             System.Console.WriteLine("1 — Показати всі позиції довідника");
             System.Console.WriteLine("2 — Додати пункт призначення");
@@ -714,6 +1085,7 @@
         }
 
         static void AddTripRecord(
+            string role,
             int[] tripIds,
             string[] drivers,
             string[] vehicles,
@@ -731,6 +1103,12 @@
             bool[] destActive,
             int destCount)
         {
+            if (role != "адміністратор")
+            {
+                System.Console.WriteLine("Доступ заборонено: додавати рейси може лише адміністратор.");
+                return;
+            }
+
             if (count >= capacity)
             {
                 System.Console.WriteLine("Сховище заповнене (досягнуто ліміту записів). Додавання неможливе.");
@@ -769,6 +1147,7 @@
         }
 
         static void SeedSampleData(
+            string role,
             int[] tripIds,
             string[] drivers,
             string[] vehicles,
@@ -787,6 +1166,12 @@
             ref int destCount,
             ref int nextDestId)
         {
+            if (role != "адміністратор")
+            {
+                System.Console.WriteLine("Доступ заборонено: заповнення тестовими даними доступне лише адміністратору.");
+                return;
+            }
+
             if (destCount == 0)
             {
                 string[] initialDests = { "Варшава", "Прага", "Берлін", "Відень", "Краків" };
@@ -924,11 +1309,18 @@
         }
 
         static void ShowSummaryReport(
+            string role,
             int[] tripIds,
             double[] distances,
             string[] fuelConsumptions,
             int count)
         {
+            if (role != "адміністратор")
+            {
+                System.Console.WriteLine("Доступ заборонено: перегляд підсумків доступний лише адміністратору.");
+                return;
+            }
+
             if (count == 0)
             {
                 System.Console.WriteLine("Сховище порожнє. Немає даних для підрахунку підсумків.");
@@ -970,6 +1362,7 @@
         }
 
         static void EditTripRecord(
+            string role,
             int[] tripIds,
             string[] drivers,
             string[] vehicles,
@@ -985,6 +1378,12 @@
             bool[] destActive,
             int destCount)
         {
+            if (role != "адміністратор")
+            {
+                System.Console.WriteLine("Доступ заборонено: редагувати рейси може лише адміністратор.");
+                return;
+            }
+
             if (count == 0)
             {
                 System.Console.WriteLine("Сховище порожнє. Немає записів для редагування.");
@@ -1084,6 +1483,7 @@
         }
 
         static void DeleteTripRecord(
+            string role,
             int[] tripIds,
             string[] drivers,
             string[] vehicles,
@@ -1098,6 +1498,12 @@
             string[] destNames,
             int destCount)
         {
+            if (role != "адміністратор")
+            {
+                System.Console.WriteLine("Доступ заборонено: видаляти рейси може лише адміністратор.");
+                return;
+            }
+
             if (count == 0)
             {
                 System.Console.WriteLine("Сховище порожнє. Немає записів для видалення.");
