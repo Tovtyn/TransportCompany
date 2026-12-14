@@ -2,6 +2,8 @@
 {
     internal class Program
     {
+        const char CsvSeparator = ';';
+
         static void Main()
         {
             System.Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -10,11 +12,13 @@
             string tripsPath = PathTo("trips.txt");
             string destsPath = PathTo("destinations.txt");
             string usersPath = PathTo("users.txt");
+            string csvPath = PathTo("trips.csv");
 
             System.Console.WriteLine("Шляхи до файлів даних:");
             System.Console.WriteLine($"  Рейси:       {tripsPath}");
             System.Console.WriteLine($"  Довідник:    {destsPath}");
             System.Console.WriteLine($"  Користувачі: {usersPath}");
+            System.Console.WriteLine($"  CSV:         {csvPath}");
             System.Console.WriteLine();
 
             const int capacity = 100;
@@ -143,6 +147,14 @@
                         break;
 
                     case "9":
+                        RunCsvMenu(
+                            csvPath, tripIds, drivers, vehicles, origins, destinationIds,
+                            tripDates, distances, cargoWeights, fuelConsumptions,
+                            ref count, ref nextId, capacity, destIds, destNames, destCount, ref hasUnsavedChanges);
+                        Pause();
+                        break;
+
+                    case "10":
                         if (RequireAdmin(currentRole, "керувати довідником"))
                         {
                             ManageDestinationsMenu(destIds, destNames, destActive, ref destCount, ref nextDestId, capacity, ref hasUnsavedChanges);
@@ -150,7 +162,7 @@
                         Pause();
                         break;
 
-                    case "10":
+                    case "11":
                         if (RequireAdmin(currentRole, "переглядати підсумки"))
                         {
                             ShowSummaryReport(tripIds, distances, fuelConsumptions, count);
@@ -158,7 +170,7 @@
                         Pause();
                         break;
 
-                    case "11":
+                    case "12":
                         if (RequireAdmin(currentRole, "заповнювати тестовими даними"))
                         {
                             SeedSampleData(tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, ref nextId, capacity, destIds, destNames, destActive, ref destCount, ref nextDestId, ref hasUnsavedChanges);
@@ -166,7 +178,7 @@
                         Pause();
                         break;
 
-                    case "12":
+                    case "13":
                         if (RequireAdmin(currentRole, "переглядати довідку"))
                         {
                             ShowAbout();
@@ -174,17 +186,17 @@
                         Pause();
                         break;
 
-                    case "13":
+                    case "14":
                         RunCodeResearch();
                         Pause();
                         break;
 
-                    case "14":
+                    case "15":
                         ChangePassword(userLogins, userPasswordHashes, currentUserIndex, ref hasUnsavedChanges);
                         Pause();
                         break;
 
-                    case "15":
+                    case "16":
                         currentUserIndex = -1;
                         System.Console.WriteLine("Виконано вихід із сеансу.");
                         Pause();
@@ -208,6 +220,269 @@
                         System.Console.WriteLine("Помилка: оберіть коректний пункт меню.");
                         Pause();
                         break;
+                }
+            }
+        }
+
+        static string Escape(string? value)
+        {
+            string s = value ?? string.Empty;
+            bool needsQuotes = s.IndexOf(CsvSeparator) >= 0 || s.IndexOf('"') >= 0 || s.IndexOf('\n') >= 0 || s.IndexOf('\r') >= 0;
+            if (!needsQuotes)
+            {
+                return s;
+            }
+            return "\"" + s.Replace("\"", "\"\"") + "\"";
+        }
+
+        static string[]? ParseCsvLine(string line)
+        {
+            var fields = new System.Collections.Generic.List<string>();
+            var sb = new System.Text.StringBuilder();
+            bool inQuotes = false;
+
+            for (int i = 0; i < line.Length; i++)
+            {
+                char ch = line[i];
+                if (inQuotes)
+                {
+                    if (ch == '"')
+                    {
+                        if (i + 1 < line.Length && line[i + 1] == '"')
+                        {
+                            sb.Append('"');
+                            i++;
+                        }
+                        else
+                        {
+                            inQuotes = false;
+                        }
+                    }
+                    else
+                    {
+                        sb.Append(ch);
+                    }
+                }
+                else
+                {
+                    if (ch == '"')
+                    {
+                        if (sb.Length > 0)
+                        {
+                            return null;
+                        }
+                        inQuotes = true;
+                    }
+                    else if (ch == CsvSeparator)
+                    {
+                        fields.Add(sb.ToString());
+                        sb.Clear();
+                    }
+                    else
+                    {
+                        sb.Append(ch);
+                    }
+                }
+            }
+
+            if (inQuotes)
+            {
+                return null;
+            }
+
+            fields.Add(sb.ToString());
+            return fields.ToArray();
+        }
+
+        static void RunCsvMenu(
+            string defaultPath, int[] tripIds, string[] drivers, string[] vehicles, string[] origins,
+            int[] destinationIds, System.DateTime[] tripDates, double[] distances, double[] cargoWeights,
+            string[] fuelConsumptions, ref int count, ref int nextId, int capacity,
+            int[] destIds, string[] destNames, int destCount, ref bool hasUnsavedChanges)
+        {
+            System.Console.WriteLine("1 — Експорт у CSV | 2 — Імпорт із CSV");
+            int action = ReadInt("Ваш вибір: ", 1, 2);
+            System.Console.Write($"Шлях до CSV [{defaultPath}]: ");
+            string? rawPath = System.Console.ReadLine();
+            string path = string.IsNullOrWhiteSpace(rawPath) ? defaultPath : rawPath.Trim();
+            System.Console.WriteLine();
+
+            if (action == 1)
+            {
+                ExportTripsToCsv(path, tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, count);
+            }
+            else
+            {
+                ImportTripsFromCsv(
+                    path, tripIds, drivers, vehicles, origins, destinationIds,
+                    tripDates, distances, cargoWeights, fuelConsumptions,
+                    ref count, ref nextId, capacity, destIds, destNames, destCount, ref hasUnsavedChanges);
+            }
+        }
+
+        static void ExportTripsToCsv(
+            string path, int[] tripIds, string[] drivers, string[] vehicles, string[] origins,
+            int[] destinationIds, System.DateTime[] tripDates, double[] distances, double[] cargoWeights,
+            string[] fuelConsumptions, int count)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            string header = string.Join(CsvSeparator, "Id", "Driver", "Vehicle", "Origin", "DestinationId", "Date", "Distance", "CargoWeight", "FuelConsumption");
+            string[] lines = new string[count + 1];
+            lines[0] = header;
+
+            for (int i = 0; i < count; i++)
+            {
+                lines[i + 1] = string.Join(CsvSeparator,
+                    tripIds[i],
+                    Escape(drivers[i]),
+                    Escape(vehicles[i]),
+                    Escape(origins[i]),
+                    destinationIds[i],
+                    tripDates[i].ToString("dd.MM.yyyy", inv),
+                    distances[i].ToString("0.##", inv),
+                    cargoWeights[i].ToString("0.##", inv),
+                    Escape(fuelConsumptions[i]));
+            }
+
+            System.IO.File.WriteAllLines(path, lines, System.Text.Encoding.UTF8);
+            System.Console.WriteLine($"Експортовано записів: {count} -> {path}");
+        }
+
+        static void ImportTripsFromCsv(
+            string path, int[] tripIds, string[] drivers, string[] vehicles, string[] origins,
+            int[] destinationIds, System.DateTime[] tripDates, double[] distances, double[] cargoWeights,
+            string[] fuelConsumptions, ref int count, ref int nextId, int capacity,
+            int[] destIds, string[] destNames, int destCount, ref bool hasUnsavedChanges)
+        {
+            if (!System.IO.File.Exists(path))
+            {
+                System.Console.WriteLine($"Помилка: файл не знайдено ({path}).");
+                return;
+            }
+
+            string[] lines = System.IO.File.ReadAllLines(path, System.Text.Encoding.UTF8);
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var rejected = new System.Collections.Generic.List<string>();
+
+            int readCount = 0;
+            int acceptedCount = 0;
+            int maxId = nextId - 1;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string raw = lines[i];
+                if (string.IsNullOrWhiteSpace(raw))
+                {
+                    continue;
+                }
+
+                if (i == 0 && raw.TrimStart().StartsWith("Id" + CsvSeparator, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                readCount++;
+
+                if (count >= capacity)
+                {
+                    rejected.Add($"Рядок {i + 1}: переповнення сховища (ліміт {capacity}).");
+                    continue;
+                }
+
+                string[]? parts = ParseCsvLine(raw);
+                if (parts is null)
+                {
+                    rejected.Add($"Рядок {i + 1}: порушено формат лапок CSV.");
+                    continue;
+                }
+
+                if (parts.Length != 9)
+                {
+                    rejected.Add($"Рядок {i + 1}: очікувалось 9 полів, отримано {parts.Length}.");
+                    continue;
+                }
+
+                if (!int.TryParse(parts[0].Trim(), out int id) || id <= 0)
+                {
+                    rejected.Add($"Рядок {i + 1}: некоректний Id.");
+                    continue;
+                }
+
+                string driver = Normalize(parts[1]);
+                string vehicle = Normalize(parts[2]);
+                string origin = Normalize(parts[3]);
+                if (!IsValidText(driver, 1) || !IsValidText(vehicle, 3) || !IsValidText(origin, 2))
+                {
+                    rejected.Add($"Рядок {i + 1}: некоректні текстові поля.");
+                    continue;
+                }
+
+                if (!int.TryParse(parts[4].Trim(), out int destId) || FindIndexById(destIds, destCount, destId) < 0)
+                {
+                    rejected.Add($"Рядок {i + 1}: невідомий код пункту призначення ({parts[4].Trim()}).");
+                    continue;
+                }
+
+                if (!System.DateTime.TryParseExact(parts[5].Trim(), "dd.MM.yyyy", inv, System.Globalization.DateTimeStyles.None, out System.DateTime date) || date.Date > System.DateTime.Today)
+                {
+                    rejected.Add($"Рядок {i + 1}: некоректна дата ({parts[5].Trim()}).");
+                    continue;
+                }
+
+                if (!double.TryParse(parts[6].Trim(), System.Globalization.NumberStyles.Float, inv, out double dist) || dist < 0.1 || dist > 20000.0)
+                {
+                    rejected.Add($"Рядок {i + 1}: некоректна відстань ({parts[6].Trim()}).");
+                    continue;
+                }
+
+                if (!double.TryParse(parts[7].Trim(), System.Globalization.NumberStyles.Float, inv, out double weight) || weight < 0.0 || weight > 5000.0)
+                {
+                    rejected.Add($"Рядок {i + 1}: некоректна вага ({parts[7].Trim()}).");
+                    continue;
+                }
+
+                if (!TryParseFuel(parts[8].Trim(), out double fuelVal))
+                {
+                    rejected.Add($"Рядок {i + 1}: некоректна витрата пального ({parts[8].Trim()}).");
+                    continue;
+                }
+
+                int assignedId = FindIndexById(tripIds, count, id) >= 0 ? ++maxId : id;
+                if (assignedId > maxId)
+                {
+                    maxId = assignedId;
+                }
+
+                int idx = count++;
+                tripIds[idx] = assignedId;
+                drivers[idx] = driver;
+                vehicles[idx] = vehicle;
+                origins[idx] = origin;
+                destinationIds[idx] = destId;
+                tripDates[idx] = date;
+                distances[idx] = dist;
+                cargoWeights[idx] = weight;
+                fuelConsumptions[idx] = fuelVal.ToString("F1", inv);
+                acceptedCount++;
+            }
+
+            if (acceptedCount > 0)
+            {
+                nextId = maxId + 1;
+                hasUnsavedChanges = true;
+            }
+
+            System.Console.WriteLine("=== ЗВІТ ПРО ІМПОРТ CSV ===");
+            System.Console.WriteLine($"Прочитано рядків даних: {readCount}");
+            System.Console.WriteLine($"Прийнято:              {acceptedCount}");
+            System.Console.WriteLine($"Відкинуто:             {rejected.Count}");
+
+            if (rejected.Count > 0)
+            {
+                System.Console.WriteLine("Перелік відкинутих рядків:");
+                for (int i = 0; i < rejected.Count; i++)
+                {
+                    System.Console.WriteLine("  - " + rejected[i]);
                 }
             }
         }
@@ -816,7 +1091,7 @@
         static void ShowMenu(string role, string login)
         {
             System.Console.Clear();
-            System.Console.WriteLine($"=== ТРАНСПОРТНА КОМПАНІЯ | {login} [{role}] ===");
+            System.Console.WriteLine($"=== ТРАНСПОРТНА КОМПАНІЯ (Лаб 16) | {login} [{role}] ===");
             System.Console.WriteLine("1 — Показати всі рейси");
             if (role == "адміністратор")
             {
@@ -831,16 +1106,17 @@
             System.Console.WriteLine("6 — Зведена таблиця");
             System.Console.WriteLine("7 — Зберегти у файл");
             System.Console.WriteLine("8 — Завантажити з файлу");
+            System.Console.WriteLine("9 — Експорт / імпорт CSV");
             if (role == "адміністратор")
             {
-                System.Console.WriteLine("9 — Довідник пунктів призначення");
-                System.Console.WriteLine("10 — Підсумки по рейсах");
-                System.Console.WriteLine("11 — Заповнити тестовими даними");
-                System.Console.WriteLine("12 — Довідка про тему та сутності");
+                System.Console.WriteLine("10 — Довідник пунктів призначення");
+                System.Console.WriteLine("11 — Підсумки по рейсах");
+                System.Console.WriteLine("12 — Заповнити тестовими даними");
+                System.Console.WriteLine("13 — Довідка про тему та сутності");
             }
-            System.Console.WriteLine("13 — Дослід із кодами символів та UTF-8");
-            System.Console.WriteLine("14 — Змінити пароль");
-            System.Console.WriteLine("15 — Вийти з акаунта");
+            System.Console.WriteLine("14 — Дослід із кодами символів та UTF-8");
+            System.Console.WriteLine("15 — Змінити пароль");
+            System.Console.WriteLine("16 — Вийти з акаунта");
             System.Console.WriteLine("0 — Вихід з програми");
             System.Console.Write("Ваш вибір: ");
         }
@@ -1060,7 +1336,7 @@
             }
             if (!HasActiveDest(destActive, destCount))
             {
-                System.Console.WriteLine("Немає активних пунктів призначення. Додайте їх у довіднику (пункт 9).");
+                System.Console.WriteLine("Немає активних пунктів призначення. Додайте їх у довіднику.");
                 return;
             }
 
