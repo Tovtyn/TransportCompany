@@ -1172,7 +1172,7 @@
         static void ShowMenu(string role, string login)
         {
             System.Console.Clear();
-            System.Console.WriteLine($"=== ТРАНСПОРТНА КОМПАНІЯ (Лаб 17) | {login} [{role}] ===");
+            System.Console.WriteLine($"=== ТРАНСПОРТНА КОМПАНІЯ | {login} [{role}] ===");
             System.Console.WriteLine("1 — Показати всі рейси");
             if (role == "адміністратор")
             {
