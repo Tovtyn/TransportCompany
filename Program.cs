@@ -278,6 +278,11 @@
                         break;
 
                     case "12":
+                        ChangePassword(userLogins, userPasswordHashes, currentUserIndex);
+                        Pause();
+                        break;
+
+                    case "13":
                         currentUserIndex = -1;
                         System.Console.WriteLine("Виконано вихід із сеансу.");
                         Pause();
@@ -502,6 +507,42 @@
             return index;
         }
 
+        static void ChangePassword(string[] userLogins, byte[][] userPasswordHashes, int currentUserIndex)
+        {
+            if (currentUserIndex < 0 || userPasswordHashes[currentUserIndex] is null)
+            {
+                System.Console.WriteLine("Помилка: користувача не авторизовано.");
+                return;
+            }
+
+            System.Console.WriteLine($"=== ЗМІНА ПАРОЛЯ ({userLogins[currentUserIndex]}) ===");
+            string currentPassword = ReadPassword("Введіть поточний пароль: ");
+            byte[] currentHash = ComputePasswordHash(currentPassword);
+
+            if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(userPasswordHashes[currentUserIndex], currentHash))
+            {
+                System.Console.WriteLine("Помилка: поточний пароль невірний.");
+                return;
+            }
+
+            string firstNewPassword = ReadPassword("Введіть новий пароль (не менше 4 символів): ");
+            if (firstNewPassword.Length < 4)
+            {
+                System.Console.WriteLine("Помилка: новий пароль має містити щонайменше 4 символи.");
+                return;
+            }
+
+            string secondNewPassword = ReadPassword("Повторіть новий пароль: ");
+            if (firstNewPassword != secondNewPassword)
+            {
+                System.Console.WriteLine("Помилка: введені паролі не збігаються.");
+                return;
+            }
+
+            userPasswordHashes[currentUserIndex] = ComputePasswordHash(firstNewPassword);
+            System.Console.WriteLine("Пароль успішно змінено.");
+        }
+
         static void RunCodeResearch()
         {
             System.Console.WriteLine("=== ДОСЛІД ІЗ КОДАМИ СИМВОЛІВ ТА UTF-8 ===");
@@ -697,7 +738,8 @@
             }
 
             System.Console.WriteLine("11 — Дослід із кодами символів та UTF-8");
-            System.Console.WriteLine("12 — Вийти з акаунта");
+            System.Console.WriteLine("12 — Змінити пароль");
+            System.Console.WriteLine("13 — Вийти з акаунта");
             System.Console.WriteLine("0 — Вихід з програми");
             System.Console.Write("Ваш вибір: ");
         }
