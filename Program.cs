@@ -204,10 +204,132 @@
             }
         }
 
+        static string Normalize(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return string.Empty;
+            }
+
+            System.Text.StringBuilder builder = new System.Text.StringBuilder(value.Length);
+            bool previousWasSpace = true;
+
+            for (int i = 0; i < value.Length; i++)
+            {
+                char ch = value[i];
+                if (char.IsWhiteSpace(ch))
+                {
+                    if (!previousWasSpace)
+                    {
+                        builder.Append(' ');
+                        previousWasSpace = true;
+                    }
+                }
+                else
+                {
+                    builder.Append(ch);
+                    previousWasSpace = false;
+                }
+            }
+
+            if (builder.Length > 0 && builder[builder.Length - 1] == ' ')
+            {
+                builder.Length--;
+            }
+
+            return builder.ToString();
+        }
+
+        static string Fit(string? value, int width)
+        {
+            if (width <= 0)
+            {
+                return string.Empty;
+            }
+
+            string text = value ?? string.Empty;
+            if (text.Length == width)
+            {
+                return text;
+            }
+
+            if (text.Length < width)
+            {
+                return text.PadRight(width);
+            }
+
+            if (width <= 3)
+            {
+                return new string('.', width);
+            }
+
+            return text.Substring(0, width - 3) + "...";
+        }
+
+        static bool IsValidPersonName(string normalized)
+        {
+            int letterCount = 0;
+
+            for (int i = 0; i < normalized.Length; i++)
+            {
+                char ch = normalized[i];
+                if (char.IsLetter(ch))
+                {
+                    letterCount++;
+                }
+                else if (ch != ' ' && ch != '-' && ch != '\'' && ch != '’' && ch != '.')
+                {
+                    return false;
+                }
+            }
+
+            return letterCount >= 2;
+        }
+
+        static bool IsValidPlaceName(string normalized)
+        {
+            int letterCount = 0;
+
+            for (int i = 0; i < normalized.Length; i++)
+            {
+                char ch = normalized[i];
+                if (char.IsLetter(ch))
+                {
+                    letterCount++;
+                }
+                else if (ch != ' ' && ch != '-' && ch != '\'' && ch != '’')
+                {
+                    return false;
+                }
+            }
+
+            return letterCount >= 2;
+        }
+
+        static bool IsValidVehicleName(string normalized)
+        {
+            int letterCount = 0;
+
+            for (int i = 0; i < normalized.Length; i++)
+            {
+                char ch = normalized[i];
+                if (char.IsLetter(ch))
+                {
+                    letterCount++;
+                }
+                else if (!char.IsDigit(ch) && ch != ' ' && ch != '-')
+                {
+                    return false;
+                }
+            }
+
+            return letterCount >= 2;
+        }
+
         static void ShowMenu()
         {
             System.Console.Clear();
-            System.Console.WriteLine("=== ТРАНСПОРТНА КОМПАНІЯ (Лабораторна 12) ===");
+            System.Console.WriteLine("=== ТРАНСПОРТНА КОМПАНІЯ (Лабораторна 13) ===");
             System.Console.WriteLine("1 — Показати всі рейси");
             System.Console.WriteLine("2 — Додати рейс");
             System.Console.WriteLine("3 — Знайти рейс за умовою");
@@ -310,7 +432,7 @@
             const int cellWidth = 6;
             const int totalWidth = 8;
 
-            System.Console.Write($"{"Пункт",-nameWidth}");
+            System.Console.Write(Fit("Пункт", nameWidth));
             for (int m = 0; m < monthsCount; m++)
             {
                 System.Console.Write($" | {monthLabels[m],cellWidth}");
@@ -326,7 +448,7 @@
             for (int r = 0; r < destCount; r++)
             {
                 double rowTotal = 0.0;
-                System.Console.Write($"{destNames[r],-nameWidth}");
+                System.Console.Write(Fit(destNames[r], nameWidth));
 
                 for (int c = 0; c < monthsCount; c++)
                 {
@@ -357,7 +479,7 @@
             }
 
             System.Console.WriteLine(new string('-', lineWidth));
-            System.Console.Write($"{"Разом",-nameWidth}");
+            System.Console.Write(Fit("Разом", nameWidth));
 
             double sumOfColTotals = 0.0;
             for (int c = 0; c < monthsCount; c++)
@@ -440,12 +562,12 @@
 
                 if (shown == 0)
                 {
-                    System.Console.WriteLine($"{"Код",6} | {"Пункт призначення",-24} | {"Стан",-10}");
+                    System.Console.WriteLine($"{"Код",6} | {Fit("Пункт призначення", 24)} | {Fit("Стан", 10)}");
                     System.Console.WriteLine(new string('-', 46));
                 }
 
                 string status = destActive[i] ? "активний" : "вимкнений";
-                System.Console.WriteLine($"{destIds[i],6} | {destNames[i],-24} | {status,-10}");
+                System.Console.WriteLine($"{destIds[i],6} | {Fit(destNames[i], 24)} | {Fit(status, 10)}");
                 shown++;
             }
 
@@ -473,12 +595,12 @@
                 return;
             }
 
-            string name = ReadNonEmptyString("Введіть назву пункту призначення: ", 2);
-            string normalizedNew = name.Trim().ToLowerInvariant();
+            string name = ReadPlaceName("Введіть назву пункту призначення: ");
+            string normalizedLower = name.ToLowerInvariant();
 
             for (int i = 0; i < destCount; i++)
             {
-                if (destNames[i].Trim().ToLowerInvariant() == normalizedNew)
+                if (Normalize(destNames[i]).ToLowerInvariant() == normalizedLower)
                 {
                     System.Console.WriteLine($"Помилка: пункт призначення «{destNames[i]}» уже є в довіднику (код {destIds[i]}).");
                     return;
@@ -486,7 +608,7 @@
             }
 
             destIds[destCount] = nextDestId;
-            destNames[destCount] = name.Trim();
+            destNames[destCount] = name;
             destActive[destCount] = true;
 
             nextDestId++;
@@ -621,9 +743,9 @@
                 return;
             }
 
-            string driver = ReadNonEmptyString("Введіть прізвище та ініціали водія: ", 2);
-            string vehicle = ReadNonEmptyString("Введіть автомобіль: ", 2);
-            string origin = ReadNonEmptyString("Введіть пункт відправлення: ", 2);
+            string driver = ReadPersonName("Введіть прізвище та ініціали водія: ");
+            string vehicle = ReadVehicleName("Введіть автомобіль: ");
+            string origin = ReadPlaceName("Введіть пункт відправлення: ");
             int destinationId = SelectActiveDestinationId(destIds, destNames, destActive, destCount);
             System.DateTime date = ReadDate("Введіть дату рейсу (dd.MM.yyyy): ");
             double distance = ReadDouble("Введіть відстань (км): ", 0.1, 20000.0);
@@ -671,7 +793,7 @@
                 for (int i = 0; i < initialDests.Length && destCount < capacity; i++)
                 {
                     destIds[destCount] = nextDestId;
-                    destNames[destCount] = initialDests[i];
+                    destNames[destCount] = Normalize(initialDests[i]);
                     destActive[destCount] = true;
                     nextDestId++;
                     destCount++;
@@ -721,9 +843,9 @@
                 }
 
                 tripIds[count] = nextId;
-                drivers[count] = sampleDrivers[i];
-                vehicles[count] = sampleVehicles[i];
-                origins[count] = sampleOrigins[i];
+                drivers[count] = Normalize(sampleDrivers[i]);
+                vehicles[count] = Normalize(sampleVehicles[i]);
+                origins[count] = Normalize(sampleOrigins[i]);
                 destinationIds[count] = activeCodes[i % activeCount];
                 tripDates[count] = sampleDates[i];
                 distances[count] = sampleDistances[i];
@@ -896,9 +1018,9 @@
 
             System.Console.WriteLine($"Редагування рейсу №{tripIds[index]} (порожній Enter залишає поточне значення):");
 
-            drivers[index] = ReadOptionalString($"Водій [{drivers[index]}]: ", drivers[index], 2);
-            vehicles[index] = ReadOptionalString($"Автомобіль [{vehicles[index]}]: ", vehicles[index], 2);
-            origins[index] = ReadOptionalString($"Пункт відправлення [{origins[index]}]: ", origins[index], 2);
+            drivers[index] = ReadOptionalPersonName($"Водій [{drivers[index]}]: ", drivers[index]);
+            vehicles[index] = ReadOptionalVehicleName($"Автомобіль [{vehicles[index]}]: ", vehicles[index]);
+            origins[index] = ReadOptionalPlaceName($"Пункт відправлення [{origins[index]}]: ", origins[index]);
 
             string currentDestName = GetDestinationNameById(destIds, destNames, destCount, destinationIds[index]);
             destinationIds[index] = ReadOptionalDestinationId(
@@ -939,7 +1061,7 @@
                 System.Console.Write(prompt);
                 string? raw = System.Console.ReadLine();
 
-                if (string.IsNullOrEmpty(raw))
+                if (string.IsNullOrWhiteSpace(raw))
                 {
                     return currentValue;
                 }
@@ -1073,7 +1195,7 @@
 
             if (mode == 1)
             {
-                string query = ReadNonEmptyString("Введіть текст для пошуку: ", 1);
+                string query = ReadNormalizedNonEmpty("Введіть текст для пошуку: ");
                 SearchByText(
                     tripIds,
                     drivers,
@@ -1143,16 +1265,16 @@
             int destCount,
             string query)
         {
-            string normalizedQuery = query.Trim().ToLowerInvariant();
+            string normalizedQuery = Normalize(query).ToLowerInvariant();
             int foundCount = 0;
 
             for (int i = 0; i < count; i++)
             {
                 string destName = GetDestinationNameById(destIds, destNames, destCount, destinationIds[i]);
-                bool matchDriver = drivers[i].ToLowerInvariant().Contains(normalizedQuery);
-                bool matchVehicle = vehicles[i].ToLowerInvariant().Contains(normalizedQuery);
-                bool matchOrigin = origins[i].ToLowerInvariant().Contains(normalizedQuery);
-                bool matchDestination = destName.ToLowerInvariant().Contains(normalizedQuery);
+                bool matchDriver = Normalize(drivers[i]).ToLowerInvariant().Contains(normalizedQuery);
+                bool matchVehicle = Normalize(vehicles[i]).ToLowerInvariant().Contains(normalizedQuery);
+                bool matchOrigin = Normalize(origins[i]).ToLowerInvariant().Contains(normalizedQuery);
+                bool matchDestination = Normalize(destName).ToLowerInvariant().Contains(normalizedQuery);
 
                 if (matchDriver || matchVehicle || matchOrigin || matchDestination)
                 {
@@ -1177,7 +1299,7 @@
 
             if (foundCount == 0)
             {
-                System.Console.WriteLine($"За запитом «{query.Trim()}» нічого не знайдено.");
+                System.Console.WriteLine($"За запитом «{Normalize(query)}» нічого не знайдено.");
                 return;
             }
 
@@ -1281,7 +1403,7 @@
 
         static void PrintTableHeader()
         {
-            System.Console.WriteLine($"{"№",4} | {"Водій",-16} | {"Авто",-13} | {"Відправлення",-13} | {"Призначення",-15} | {"Дата",10} | {"Км",7} | {"Тонн",6} | {"Витрата",8}");
+            System.Console.WriteLine($"{"№",4} | {Fit("Водій", 16)} | {Fit("Авто", 13)} | {Fit("Відправлення", 13)} | {Fit("Призначення", 15)} | {"Дата",10} | {"Км",7} | {"Тонн",6} | {"Витрата",8}");
             System.Console.WriteLine(new string('-', 109));
         }
 
@@ -1297,7 +1419,7 @@
             string fuelConsumption)
         {
             string dateStr = tripDate.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture);
-            System.Console.WriteLine($"{tripId,4} | {driver,-16} | {vehicle,-13} | {origin,-13} | {destinationName,-15} | {dateStr,10} | {distance,7:F1} | {cargoWeight,6:F1} | {fuelConsumption,8}");
+            System.Console.WriteLine($"{tripId,4} | {Fit(driver, 16)} | {Fit(vehicle, 13)} | {Fit(origin, 13)} | {Fit(destinationName, 15)} | {dateStr,10} | {distance,7:F1} | {cargoWeight,6:F1} | {Fit(fuelConsumption, 8)}");
         }
 
         static void PrintTripsTable(
@@ -1349,7 +1471,7 @@
             {
                 System.Console.Write(prompt);
                 string? raw = System.Console.ReadLine();
-                string value = raw is null ? string.Empty : raw.Trim().ToLowerInvariant();
+                string value = Normalize(raw).ToLowerInvariant();
 
                 if (value == "так")
                 {
@@ -1365,7 +1487,79 @@
             }
         }
 
-        static string ReadOptionalString(string prompt, string currentValue, int minLength)
+        static string ReadNormalizedNonEmpty(string prompt)
+        {
+            while (true)
+            {
+                System.Console.Write(prompt);
+                string? raw = System.Console.ReadLine();
+                string value = Normalize(raw);
+
+                if (value.Length == 0)
+                {
+                    System.Console.WriteLine("Помилка: рядок не може бути порожнім.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        static string ReadPersonName(string prompt)
+        {
+            while (true)
+            {
+                System.Console.Write(prompt);
+                string? raw = System.Console.ReadLine();
+                string value = Normalize(raw);
+
+                if (!IsValidPersonName(value))
+                {
+                    System.Console.WriteLine("Помилка: прізвище та ініціали мають містити щонайменше 2 літери та складатися лише з літер, пробілів, дефісів, апострофів і крапок.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        static string ReadPlaceName(string prompt)
+        {
+            while (true)
+            {
+                System.Console.Write(prompt);
+                string? raw = System.Console.ReadLine();
+                string value = Normalize(raw);
+
+                if (!IsValidPlaceName(value))
+                {
+                    System.Console.WriteLine("Помилка: назва пункту має містити щонайменше 2 літери та складатися лише з літер, пробілів, дефісів і апострофів (без цифр і службових символів).");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        static string ReadVehicleName(string prompt)
+        {
+            while (true)
+            {
+                System.Console.Write(prompt);
+                string? raw = System.Console.ReadLine();
+                string value = Normalize(raw);
+
+                if (!IsValidVehicleName(value))
+                {
+                    System.Console.WriteLine("Помилка: назва автомобіля має містити щонайменше 2 літери та складатися лише з літер, цифр, пробілів і дефісів.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        static string ReadOptionalPersonName(string prompt, string currentValue)
         {
             while (true)
             {
@@ -1377,10 +1571,56 @@
                     return currentValue;
                 }
 
-                string value = raw.Trim();
-                if (value.Length < minLength)
+                string value = Normalize(raw);
+                if (!IsValidPersonName(value))
                 {
-                    System.Console.WriteLine($"Помилка: значення має містити щонайменше {minLength} символи.");
+                    System.Console.WriteLine("Помилка: прізвище та ініціали мають містити щонайменше 2 літери та складатися лише з літер, пробілів, дефісів, апострофів і крапок.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        static string ReadOptionalPlaceName(string prompt, string currentValue)
+        {
+            while (true)
+            {
+                System.Console.Write(prompt);
+                string? raw = System.Console.ReadLine();
+
+                if (string.IsNullOrEmpty(raw))
+                {
+                    return currentValue;
+                }
+
+                string value = Normalize(raw);
+                if (!IsValidPlaceName(value))
+                {
+                    System.Console.WriteLine("Помилка: назва пункту має містити щонайменше 2 літери та складатися лише з літер, пробілів, дефісів і апострофів.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        static string ReadOptionalVehicleName(string prompt, string currentValue)
+        {
+            while (true)
+            {
+                System.Console.Write(prompt);
+                string? raw = System.Console.ReadLine();
+
+                if (string.IsNullOrEmpty(raw))
+                {
+                    return currentValue;
+                }
+
+                string value = Normalize(raw);
+                if (!IsValidVehicleName(value))
+                {
+                    System.Console.WriteLine("Помилка: назва автомобіля має містити щонайменше 2 літери та складатися лише з літер, цифр, пробілів і дефісів.");
                     continue;
                 }
 
@@ -1485,24 +1725,6 @@
                 }
 
                 return parsedFuel.ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
-            }
-        }
-
-        static string ReadNonEmptyString(string prompt, int minLength)
-        {
-            while (true)
-            {
-                System.Console.Write(prompt);
-                string? raw = System.Console.ReadLine();
-                string value = raw is null ? string.Empty : raw.Trim();
-
-                if (value.Length < minLength)
-                {
-                    System.Console.WriteLine($"Помилка: значення має містити щонайменше {minLength} символи.");
-                    continue;
-                }
-
-                return value;
             }
         }
 
