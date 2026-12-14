@@ -48,20 +48,12 @@
             int count = 0;
             int nextId = 1;
 
-            LoadTripsOnStartup(
-                tripsPath,
-                tripIds,
-                drivers,
-                vehicles,
-                origins,
-                destinationIds,
-                tripDates,
-                distances,
-                cargoWeights,
-                fuelConsumptions,
-                ref count,
-                ref nextId,
-                capacity);
+            LoadAllOnStartup(
+                destsPath, tripsPath, usersPath,
+                destIds, destNames, destActive, ref destCount, ref nextDestId,
+                tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, ref nextId,
+                userIds, userLogins, userPasswordHashes, userRoles, ref userCount, ref nextUserId,
+                capacity, userCapacity);
 
             System.Console.Write("Натисніть Enter для входу...");
             System.Console.ReadLine();
@@ -74,14 +66,8 @@
                 if (currentUserIndex < 0)
                 {
                     currentUserIndex = AuthPrompt(
-                        userIds,
-                        userLogins,
-                        userPasswordHashes,
-                        userRoles,
-                        ref userCount,
-                        ref nextUserId,
-                        userCapacity,
-                        ref running);
+                        userIds, userLogins, userPasswordHashes, userRoles,
+                        ref userCount, ref nextUserId, userCapacity, ref running);
                     continue;
                 }
 
@@ -132,12 +118,21 @@
                         break;
 
                     case "7":
-                        SaveTripsToFile(tripsPath, tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, count);
+                        SaveAllToFiles(
+                            destsPath, tripsPath, usersPath,
+                            destIds, destNames, destActive, destCount,
+                            tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, count,
+                            userIds, userLogins, userPasswordHashes, userRoles, userCount);
                         Pause();
                         break;
 
                     case "8":
-                        LoadTripsFromFile(tripsPath, tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, ref nextId, capacity);
+                        LoadAllFromFiles(
+                            destsPath, tripsPath, usersPath,
+                            destIds, destNames, destActive, ref destCount, ref nextDestId,
+                            tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, ref nextId,
+                            userIds, userLogins, userPasswordHashes, userRoles, ref userCount, ref nextUserId,
+                            capacity, userCapacity);
                         Pause();
                         break;
 
@@ -207,61 +202,164 @@
             return System.IO.Path.Combine(System.AppContext.BaseDirectory, fileName);
         }
 
-        static void LoadTripsOnStartup(
-            string path,
-            int[] tripIds,
-            string[] drivers,
-            string[] vehicles,
-            string[] origins,
-            int[] destinationIds,
-            System.DateTime[] tripDates,
-            double[] distances,
-            double[] cargoWeights,
-            string[] fuelConsumptions,
-            ref int count,
-            ref int nextId,
-            int capacity)
+        static void LoadAllOnStartup(
+            string destsPath, string tripsPath, string usersPath,
+            int[] destIds, string[] destNames, bool[] destActive, ref int destCount, ref int nextDestId,
+            int[] tripIds, string[] drivers, string[] vehicles, string[] origins, int[] destinationIds, System.DateTime[] tripDates, double[] distances, double[] cargoWeights, string[] fuelConsumptions, ref int count, ref int nextId,
+            int[] userIds, string[] userLogins, byte[][] userHashes, string[] userRoles, ref int userCount, ref int nextUserId,
+            int capacity, int userCapacity)
         {
-            if (!System.IO.File.Exists(path))
+            if (!System.IO.File.Exists(destsPath) && !System.IO.File.Exists(tripsPath) && !System.IO.File.Exists(usersPath))
             {
-                System.Console.WriteLine($"Файл рейсів ще не створено ({path}). Починаємо з порожнім списком.");
+                System.Console.WriteLine("Файлів даних ще немає — запускаємо з початковим станом.");
                 return;
             }
 
-            LoadTripsFromFile(path, tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, ref nextId, capacity);
+            LoadAllFromFiles(
+                destsPath, tripsPath, usersPath,
+                destIds, destNames, destActive, ref destCount, ref nextDestId,
+                tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, ref nextId,
+                userIds, userLogins, userHashes, userRoles, ref userCount, ref nextUserId,
+                capacity, userCapacity);
+        }
+
+        static void SaveAllToFiles(
+            string destsPath, string tripsPath, string usersPath,
+            int[] destIds, string[] destNames, bool[] destActive, int destCount,
+            int[] tripIds, string[] drivers, string[] vehicles, string[] origins, int[] destinationIds, System.DateTime[] tripDates, double[] distances, double[] cargoWeights, string[] fuelConsumptions, int count,
+            int[] userIds, string[] userLogins, byte[][] userHashes, string[] userRoles, int userCount)
+        {
+            string[] dLines = new string[destCount];
+            for (int i = 0; i < destCount; i++)
+            {
+                dLines[i] = string.Join("|", destIds[i], destNames[i], destActive[i] ? "1" : "0");
+            }
+            System.IO.File.WriteAllLines(destsPath, dLines, System.Text.Encoding.UTF8);
+
+            SaveTripsToFile(tripsPath, tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, count);
+
+            string[] uLines = new string[userCount];
+            for (int i = 0; i < userCount; i++)
+            {
+                string hashHex = System.Convert.ToHexString(userHashes[i]);
+                uLines[i] = string.Join("|", userIds[i], userLogins[i], userRoles[i], hashHex);
+            }
+            System.IO.File.WriteAllLines(usersPath, uLines, System.Text.Encoding.UTF8);
+
+            System.Console.WriteLine("Усі дані збережено (довідник, рейси, користувачі).");
+        }
+
+        static void LoadAllFromFiles(
+            string destsPath, string tripsPath, string usersPath,
+            int[] destIds, string[] destNames, bool[] destActive, ref int destCount, ref int nextDestId,
+            int[] tripIds, string[] drivers, string[] vehicles, string[] origins, int[] destinationIds, System.DateTime[] tripDates, double[] distances, double[] cargoWeights, string[] fuelConsumptions, ref int count, ref int nextId,
+            int[] userIds, string[] userLogins, byte[][] userHashes, string[] userRoles, ref int userCount, ref int nextUserId,
+            int capacity, int userCapacity)
+        {
+            if (System.IO.File.Exists(destsPath))
+            {
+                string[] lines = System.IO.File.ReadAllLines(destsPath, System.Text.Encoding.UTF8);
+                destCount = 0;
+                int maxId = 100;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string l = lines[i].Trim();
+                    if (l.Length == 0) continue;
+                    if (destCount >= capacity) break;
+                    string[] p = l.Split('|');
+                    if (p.Length != 3 || !int.TryParse(p[0].Trim(), out int id)) continue;
+
+                    destIds[destCount] = id;
+                    destNames[destCount] = Normalize(p[1]);
+                    destActive[destCount] = p[2].Trim() == "1" || p[2].Trim().Equals("true", System.StringComparison.OrdinalIgnoreCase);
+                    if (id > maxId) maxId = id;
+                    destCount++;
+                }
+                nextDestId = maxId + 1;
+                System.Console.WriteLine($"Завантажено пунктів призначення: {destCount}.");
+            }
+            else
+            {
+                System.Console.WriteLine($"Файл довідника відсутній: {destsPath}");
+            }
+
+            LoadTripsFromFile(tripsPath, tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, ref nextId, capacity);
+
+            if (System.IO.File.Exists(usersPath))
+            {
+                string[] lines = System.IO.File.ReadAllLines(usersPath, System.Text.Encoding.UTF8);
+                int tempCount = 0;
+                int maxId = 0;
+                int[] tIds = new int[userCapacity];
+                string[] tLogins = new string[userCapacity];
+                byte[][] tHashes = new byte[userCapacity][];
+                string[] tRoles = new string[userCapacity];
+
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string l = lines[i].Trim();
+                    if (l.Length == 0) continue;
+                    if (tempCount >= userCapacity) break;
+                    string[] p = l.Split('|');
+                    if (p.Length != 4 || !int.TryParse(p[0].Trim(), out int id)) continue;
+
+                    try
+                    {
+                        byte[] h = System.Convert.FromHexString(p[3].Trim());
+                        if (h.Length != 32) continue;
+
+                        tIds[tempCount] = id;
+                        tLogins[tempCount] = Normalize(p[1]);
+                        tRoles[tempCount] = Normalize(p[2]);
+                        tHashes[tempCount] = h;
+                        if (id > maxId) maxId = id;
+                        tempCount++;
+                    }
+                    catch
+                    {
+                        continue;
+                    }
+                }
+
+                if (tempCount > 0)
+                {
+                    userCount = tempCount;
+                    nextUserId = maxId + 1;
+                    for (int i = 0; i < userCount; i++)
+                    {
+                        userIds[i] = tIds[i];
+                        userLogins[i] = tLogins[i];
+                        userRoles[i] = tRoles[i];
+                        userHashes[i] = tHashes[i];
+                    }
+                    System.Console.WriteLine($"Завантажено користувачів: {userCount}.");
+                }
+            }
+            else
+            {
+                System.Console.WriteLine($"Файл користувачів відсутній: {usersPath}");
+            }
         }
 
         static void SaveTripsToFile(
-            string path,
-            int[] tripIds,
-            string[] drivers,
-            string[] vehicles,
-            string[] origins,
-            int[] destinationIds,
-            System.DateTime[] tripDates,
-            double[] distances,
-            double[] cargoWeights,
-            string[] fuelConsumptions,
-            int count)
+            string path, int[] tripIds, string[] drivers, string[] vehicles, string[] origins,
+            int[] destinationIds, System.DateTime[] tripDates, double[] distances, double[] cargoWeights,
+            string[] fuelConsumptions, int count)
         {
             string[] lines = new string[count];
             var inv = System.Globalization.CultureInfo.InvariantCulture;
 
             for (int i = 0; i < count; i++)
             {
-                string dateStr = tripDates[i].ToString("dd.MM.yyyy", inv);
-                string distStr = distances[i].ToString("0.##", inv);
-                string weightStr = cargoWeights[i].ToString("0.##", inv);
-
                 lines[i] = string.Join("|",
                     tripIds[i],
                     drivers[i],
                     vehicles[i],
                     origins[i],
                     destinationIds[i],
-                    dateStr,
-                    distStr,
-                    weightStr,
+                    tripDates[i].ToString("dd.MM.yyyy", inv),
+                    distances[i].ToString("0.##", inv),
+                    cargoWeights[i].ToString("0.##", inv),
                     fuelConsumptions[i]);
             }
 
@@ -270,19 +368,9 @@
         }
 
         static void LoadTripsFromFile(
-            string path,
-            int[] tripIds,
-            string[] drivers,
-            string[] vehicles,
-            string[] origins,
-            int[] destinationIds,
-            System.DateTime[] tripDates,
-            double[] distances,
-            double[] cargoWeights,
-            string[] fuelConsumptions,
-            ref int count,
-            ref int nextId,
-            int capacity)
+            string path, int[] tripIds, string[] drivers, string[] vehicles, string[] origins,
+            int[] destinationIds, System.DateTime[] tripDates, double[] distances, double[] cargoWeights,
+            string[] fuelConsumptions, ref int count, ref int nextId, int capacity)
         {
             if (!System.IO.File.Exists(path))
             {
@@ -312,7 +400,7 @@
                 string[] parts = line.Split('|');
                 if (parts.Length != 9)
                 {
-                    System.Console.WriteLine($"Рядок {i + 1} пропущено: очікувалось 9 полів, отримано {parts.Length}.");
+                    System.Console.WriteLine($"Рядок {i + 1} пропущено: очікувалось 9 полів.");
                     continue;
                 }
 
