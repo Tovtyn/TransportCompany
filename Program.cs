@@ -47,6 +47,7 @@
 
             int count = 0;
             int nextId = 1;
+            bool hasUnsavedChanges = false;
 
             LoadAllOnStartup(
                 destsPath, tripsPath, usersPath,
@@ -67,7 +68,10 @@
                 {
                     currentUserIndex = AuthPrompt(
                         userIds, userLogins, userPasswordHashes, userRoles,
-                        ref userCount, ref nextUserId, userCapacity, ref running);
+                        ref userCount, ref nextUserId, userCapacity, ref running, ref hasUnsavedChanges,
+                        destsPath, tripsPath, usersPath,
+                        destIds, destNames, destActive, destCount,
+                        tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, count);
                     continue;
                 }
 
@@ -86,7 +90,7 @@
                     case "2":
                         if (RequireAdmin(currentRole, "додавати рейси"))
                         {
-                            AddTripRecord(tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, ref nextId, capacity, destIds, destNames, destActive, destCount);
+                            AddTripRecord(tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, ref nextId, capacity, destIds, destNames, destActive, destCount, ref hasUnsavedChanges);
                         }
                         Pause();
                         break;
@@ -99,7 +103,7 @@
                     case "4":
                         if (RequireAdmin(currentRole, "редагувати рейси"))
                         {
-                            EditTripRecord(tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, count, destIds, destNames, destActive, destCount);
+                            EditTripRecord(tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, count, destIds, destNames, destActive, destCount, ref hasUnsavedChanges);
                         }
                         Pause();
                         break;
@@ -107,7 +111,7 @@
                     case "5":
                         if (RequireAdmin(currentRole, "видаляти рейси"))
                         {
-                            DeleteTripRecord(tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, destIds, destNames, destCount);
+                            DeleteTripRecord(tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, destIds, destNames, destCount, ref hasUnsavedChanges);
                         }
                         Pause();
                         break;
@@ -123,6 +127,7 @@
                             destIds, destNames, destActive, destCount,
                             tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, count,
                             userIds, userLogins, userPasswordHashes, userRoles, userCount);
+                        hasUnsavedChanges = false;
                         Pause();
                         break;
 
@@ -133,13 +138,14 @@
                             tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, ref nextId,
                             userIds, userLogins, userPasswordHashes, userRoles, ref userCount, ref nextUserId,
                             capacity, userCapacity);
+                        hasUnsavedChanges = false;
                         Pause();
                         break;
 
                     case "9":
                         if (RequireAdmin(currentRole, "керувати довідником"))
                         {
-                            ManageDestinationsMenu(destIds, destNames, destActive, ref destCount, ref nextDestId, capacity);
+                            ManageDestinationsMenu(destIds, destNames, destActive, ref destCount, ref nextDestId, capacity, ref hasUnsavedChanges);
                         }
                         Pause();
                         break;
@@ -155,7 +161,7 @@
                     case "11":
                         if (RequireAdmin(currentRole, "заповнювати тестовими даними"))
                         {
-                            SeedSampleData(tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, ref nextId, capacity, destIds, destNames, destActive, ref destCount, ref nextDestId);
+                            SeedSampleData(tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, ref count, ref nextId, capacity, destIds, destNames, destActive, ref destCount, ref nextDestId, ref hasUnsavedChanges);
                         }
                         Pause();
                         break;
@@ -174,7 +180,7 @@
                         break;
 
                     case "14":
-                        ChangePassword(userLogins, userPasswordHashes, currentUserIndex);
+                        ChangePassword(userLogins, userPasswordHashes, currentUserIndex, ref hasUnsavedChanges);
                         Pause();
                         break;
 
@@ -185,6 +191,15 @@
                         break;
 
                     case "0":
+                        if (hasUnsavedChanges && ReadYesNo("Є незбережені зміни. Зберегти перед виходом? (так/ні): "))
+                        {
+                            SaveAllToFiles(
+                                destsPath, tripsPath, usersPath,
+                                destIds, destNames, destActive, destCount,
+                                tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, count,
+                                userIds, userLogins, userPasswordHashes, userRoles, userCount);
+                        }
+                        hasUnsavedChanges = false;
                         running = false;
                         System.Console.WriteLine("Роботу завершено.");
                         break;
@@ -496,7 +511,12 @@
             }
         }
 
-        static int AuthPrompt(int[] ids, string[] logins, byte[][] hashes, string[] roles, ref int userCount, ref int nextId, int capacity, ref bool running)
+        static int AuthPrompt(
+            int[] ids, string[] logins, byte[][] hashes, string[] roles, ref int userCount, ref int nextId, int capacity,
+            ref bool running, ref bool hasUnsavedChanges,
+            string destsPath, string tripsPath, string usersPath,
+            int[] destIds, string[] destNames, bool[] destActive, int destCount,
+            int[] tripIds, string[] drivers, string[] vehicles, string[] origins, int[] destinationIds, System.DateTime[] tripDates, double[] distances, double[] cargoWeights, string[] fuelConsumptions, int count)
         {
             System.Console.Clear();
             System.Console.WriteLine("=== ВХІД У СИСТЕМУ «ТРАНСПОРТНА КОМПАНІЯ» ===");
@@ -514,11 +534,20 @@
 
             if (choice == "2")
             {
-                return RegisterUser(ids, logins, hashes, roles, ref userCount, ref nextId, capacity);
+                return RegisterUser(ids, logins, hashes, roles, ref userCount, ref nextId, capacity, ref hasUnsavedChanges);
             }
 
             if (choice == "0")
             {
+                if (hasUnsavedChanges && ReadYesNo("Є незбережені зміни. Зберегти перед виходом? (так/ні): "))
+                {
+                    SaveAllToFiles(
+                        destsPath, tripsPath, usersPath,
+                        destIds, destNames, destActive, destCount,
+                        tripIds, drivers, vehicles, origins, destinationIds, tripDates, distances, cargoWeights, fuelConsumptions, count,
+                        ids, logins, hashes, roles, userCount);
+                }
+                hasUnsavedChanges = false;
                 running = false;
                 System.Console.WriteLine("Роботу завершено.");
                 return -1;
@@ -558,7 +587,7 @@
             return idx;
         }
 
-        static int RegisterUser(int[] ids, string[] logins, byte[][] hashes, string[] roles, ref int userCount, ref int nextId, int capacity)
+        static int RegisterUser(int[] ids, string[] logins, byte[][] hashes, string[] roles, ref int userCount, ref int nextId, int capacity, ref bool hasUnsavedChanges)
         {
             if (userCount >= capacity)
             {
@@ -615,13 +644,14 @@
             logins[idx] = login;
             hashes[idx] = ComputePasswordHash(password);
             roles[idx] = "користувач";
+            hasUnsavedChanges = true;
 
             System.Console.WriteLine($"Реєстрацію завершено. Призначена роль: {roles[idx]}.");
             Pause();
             return idx;
         }
 
-        static void ChangePassword(string[] logins, byte[][] hashes, int currentIndex)
+        static void ChangePassword(string[] logins, byte[][] hashes, int currentIndex, ref bool hasUnsavedChanges)
         {
             if (currentIndex < 0 || hashes[currentIndex] is null)
             {
@@ -651,6 +681,7 @@
             }
 
             hashes[currentIndex] = ComputePasswordHash(first);
+            hasUnsavedChanges = true;
             System.Console.WriteLine("Пароль успішно змінено.");
         }
 
@@ -785,7 +816,7 @@
         static void ShowMenu(string role, string login)
         {
             System.Console.Clear();
-            System.Console.WriteLine($"=== ТРАНСПОРТНА КОМПАНІЯ (Лаб 15) | {login} [{role}] ===");
+            System.Console.WriteLine($"=== ТРАНСПОРТНА КОМПАНІЯ | {login} [{role}] ===");
             System.Console.WriteLine("1 — Показати всі рейси");
             if (role == "адміністратор")
             {
@@ -889,7 +920,7 @@
             System.Console.WriteLine($"Перевірка: рядки = {grandTotal:F1}, стовпці = {colSum:F1}.");
         }
 
-        static void ManageDestinationsMenu(int[] destIds, string[] destNames, bool[] destActive, ref int destCount, ref int nextDestId, int capacity)
+        static void ManageDestinationsMenu(int[] destIds, string[] destNames, bool[] destActive, ref int destCount, ref int nextDestId, int capacity, ref bool hasUnsavedChanges)
         {
             System.Console.WriteLine("1 — Показати | 2 — Додати | 3 — Вимкнути");
             int action = ReadInt("Ваш вибір: ", 1, 3);
@@ -924,6 +955,7 @@
                 destNames[destCount] = name;
                 destActive[destCount] = true;
                 destCount++;
+                hasUnsavedChanges = true;
                 System.Console.WriteLine($"Додано «{destNames[destCount - 1]}» (код {destIds[destCount - 1]}).");
                 return;
             }
@@ -944,6 +976,7 @@
             }
 
             destActive[idx] = false;
+            hasUnsavedChanges = true;
             System.Console.WriteLine($"Пункт «{destNames[idx]}» вимкнено.");
         }
 
@@ -1018,7 +1051,7 @@
         static void AddTripRecord(
             int[] tripIds, string[] drivers, string[] vehicles, string[] origins, int[] destinationIds,
             System.DateTime[] tripDates, double[] distances, double[] cargoWeights, string[] fuelConsumptions,
-            ref int count, ref int nextId, int capacity, int[] destIds, string[] destNames, bool[] destActive, int destCount)
+            ref int count, ref int nextId, int capacity, int[] destIds, string[] destNames, bool[] destActive, int destCount, ref bool hasUnsavedChanges)
         {
             if (count >= capacity)
             {
@@ -1050,6 +1083,7 @@
             distances[idx] = dist;
             cargoWeights[idx] = weight;
             fuelConsumptions[idx] = fuel;
+            hasUnsavedChanges = true;
 
             System.Console.WriteLine($"Рейс №{tripIds[idx]} додано.");
         }
@@ -1057,7 +1091,7 @@
         static void EditTripRecord(
             int[] tripIds, string[] drivers, string[] vehicles, string[] origins, int[] destinationIds,
             System.DateTime[] tripDates, double[] distances, double[] cargoWeights, string[] fuelConsumptions,
-            int count, int[] destIds, string[] destNames, bool[] destActive, int destCount)
+            int count, int[] destIds, string[] destNames, bool[] destActive, int destCount, ref bool hasUnsavedChanges)
         {
             if (count == 0)
             {
@@ -1103,6 +1137,7 @@
             distances[idx] = ReadDouble($"Відстань [{distances[idx]:F1}]: ", 0.1, 20000.0, distances[idx]);
             cargoWeights[idx] = ReadDouble($"Вага [{cargoWeights[idx]:F1}]: ", 0.0, 5000.0, cargoWeights[idx]);
             fuelConsumptions[idx] = ReadFuel($"Витрата [{fuelConsumptions[idx]}]: ", fuelConsumptions[idx]);
+            hasUnsavedChanges = true;
 
             System.Console.WriteLine($"Рейс №{tripIds[idx]} оновлено.");
         }
@@ -1110,7 +1145,7 @@
         static void DeleteTripRecord(
             int[] tripIds, string[] drivers, string[] vehicles, string[] origins, int[] destinationIds,
             System.DateTime[] tripDates, double[] distances, double[] cargoWeights, string[] fuelConsumptions,
-            ref int count, int[] destIds, string[] destNames, int destCount)
+            ref int count, int[] destIds, string[] destNames, int destCount, ref bool hasUnsavedChanges)
         {
             if (count == 0)
             {
@@ -1147,6 +1182,7 @@
             }
 
             count--;
+            hasUnsavedChanges = true;
             System.Console.WriteLine($"Рейс №{id} видалено.");
         }
 
@@ -1258,7 +1294,7 @@
         static void SeedSampleData(
             int[] tripIds, string[] drivers, string[] vehicles, string[] origins, int[] destinationIds,
             System.DateTime[] tripDates, double[] distances, double[] cargoWeights, string[] fuelConsumptions,
-            ref int count, ref int nextId, int capacity, int[] destIds, string[] destNames, bool[] destActive, ref int destCount, ref int nextDestId)
+            ref int count, ref int nextId, int capacity, int[] destIds, string[] destNames, bool[] destActive, ref int destCount, ref int nextDestId, ref bool hasUnsavedChanges)
         {
             if (destCount == 0)
             {
@@ -1309,6 +1345,11 @@
                 cargoWeights[idx] = sWeight[i];
                 fuelConsumptions[idx] = sFuel[i];
                 added++;
+            }
+
+            if (added > 0)
+            {
+                hasUnsavedChanges = true;
             }
 
             System.Console.WriteLine($"Додано тестових рейсів: {added}. Усього: {count}.");
